@@ -1,0 +1,155 @@
+x-app: &app
+  build:
+    context: ../..
+    dockerfile: Dockerfile
+  environment: &app-environment
+    MYSQL_URL: jdbc:mysql://mysql:3306/feed?useUnicode=true&characterEncoding=utf8&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true
+    MYSQL_USER: feed
+    MYSQL_PASSWORD: feed
+    REDIS_HOST: redis
+    KAFKA_BOOTSTRAP_SERVERS: kafka:19092
+    JWT_SECRET: fanout-loadtest-secret-at-least-32-bytes
+    JWT_ISSUER: https://fanout-loadtest.local
+    JWT_MODE: HMAC
+    DEMO_DATA_ENABLED: "false"
+    FANOUT_AUTO_ENABLED: "false"
+    FEED_SHADOW_ENABLED: "false"
+    MEDIA_STORAGE_TYPE: LOCAL
+    OTLP_TRACING_ENABLED: "false"
+    TRACING_SAMPLING_PROBABILITY: "0"
+    MANAGEMENT_SERVER_PORT: 8081
+    HIKARI_MAXIMUM_POOL_SIZE: 20
+    FANOUT_BACKFILL_INITIAL_DELAY_MS: 3600000
+  cpus: 2
+  mem_limit: 1g
+  depends_on:
+    mysql:
+      condition: service_healthy
+    redis:
+      condition: service_healthy
+    kafka:
+      condition: service_healthy
+  healthcheck:
+    test: ["CMD-SHELL", "wget -q -O - http://localhost:8081/actuator/health | grep -q UP"]
+    interval: 5s
+    timeout: 3s
+    retries: 30
+    start_period: 30s
+
+services:
+  app-a:
+    <<: *app
+    environment:
+      <<: *app-environment
+      FEED_INSTANCE_ID: fanout-app-a
+
+  app-b:
+    <<: *app
+    environment:
+      <<: *app-environment
+      FEED_INSTANCE_ID: fanout-app-b
+
+  gateway:
+    image: nginx:1.29-alpine
+    cpus: 0.5
+    mem_limit: 128m
+    volumes:
+      - ./nginx.conf:/etc/nginx/nginx.conf:ro
+    ports:
+      - "${FANOUT_LOADTEST_PORT:-18080}:8080"
+    depends_on:
+      app-a:
+        condition: service_healthy
+      app-b:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/index.html"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+
+  mysql:
+    image: mysql:8.4
+    cpus: 2
+    mem_limit: 2g
+    command: ["--max-connections=100", "--innodb-buffer-pool-size=1G"]
+    environment:
+      MYSQL_DATABASE: feed
+      MYSQL_USER: feed
+      MYSQL_PASSWORD: feed
+      MYSQL_ROOT_PASSWORD: root
+    volumes:
+      - mysql-data:/var/lib/mysql
+      - ./seed.sql:/loadtest/seed.sql:ro
+    healthcheck:
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-proot"]
+      interval: 5s
+      timeout: 3s
+      retries: 40
+
+  redis:
+    image: redis:7.4-alpine
+    cpus: 1
+    mem_limit: 512m
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 30
+
+  kafka:
+    image: apache/kafka:4.0.0
+    cpus: 2
+    mem_limit: 1g
+    environment:
+      KAFKA_NODE_ID: 1
+      KAFKA_PROCESS_ROLES: broker,controller
+      KAFKA_LISTENERS: PLAINTEXT://:19092,CONTROLLER://:19093
+      KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:19092
+      KAFKA_CONTROLLER_LISTENER_NAMES: CONTROLLER
+      KAFKA_LISTENER_SECURITY_PROTOCOL_MAP: CONTROLLER:PLAINTEXT,PLAINTEXT:PLAINTEXT
+      KAFKA_CONTROLLER_QUORUM_VOTERS: 1@kafka:19093
+      KAFKA_INTER_BROKER_LISTENER_NAME: PLAINTEXT
+      KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_REPLICATION_FACTOR: 1
+      KAFKA_TRANSACTION_STATE_LOG_MIN_ISR: 1
+      KAFKA_GROUP_INITIAL_REBALANCE_DELAY_MS: 0
+      KAFKA_AUTO_CREATE_TOPICS_ENABLE: "true"
+      KAFKA_NUM_PARTITIONS: 6
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/kafka/bin/kafka-topics.sh --bootstrap-server localhost:19092 --list >/dev/null 2>&1"]
+      interval: 5s
+      timeout: 5s
+      retries: 40
+
+  prometheus:
+    image: prom/prometheus:v3.5.0
+    cpus: 0.5
+    mem_limit: 256m
+    command: ["--config.file=/etc/prometheus/prometheus.yml"]
+    volumes:
+      - ./prometheus.yml:/etc/prometheus/prometheus.yml:ro
+    ports:
+      - "${FANOUT_PROMETHEUS_PORT:-19090}:9090"
+    depends_on:
+      app-a:
+        condition: service_healthy
+      app-b:
+        condition: service_healthy
+
+  k6:
+    image: grafana/k6:0.57.0
+    profiles: [tools]
+    volumes:
+      - ./:/scripts:ro
+      - ./results:/results
+    environment:
+      BASE_URL: http://gateway:8080
+      JWT_SECRET: fanout-loadtest-secret-at-least-32-bytes
+      JWT_ISSUER: https://fanout-loadtest.local
+    depends_on:
+      gateway:
+        condition: service_healthy
+
+volumes:
+  mysql-data:

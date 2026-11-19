@@ -12,3 +12,5 @@ frontend/playwright-report/
 frontend/test-results/
 .test-tmp/
 compose-smoke.log
+loadtest/fanout-threshold/results/*
+!loadtest/fanout-threshold/results/.gitkeep

@@ -1,0 +1,8 @@
+global:
+  scrape_interval: 5s
+
+scrape_configs:
+  - job_name: friend-feed
+    metrics_path: /actuator/prometheus
+    static_configs:
+      - targets: [app-a:8081, app-b:8081]
