@@ -14,3 +14,9 @@ frontend/test-results/
 compose-smoke.log
 loadtest/fanout-threshold/results/*
 !loadtest/fanout-threshold/results/.gitkeep
+.repo_memory/
+.memorax-code/
+
+# AOCI agent host integration (machine-bound; do not commit)
+.codex/config.toml
+.codex/config.toml.backup.*

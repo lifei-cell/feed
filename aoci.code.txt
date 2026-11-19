@@ -1,0 +1,292 @@
+#AOCI-CODE-VOLUME: 1
+
+===/<repository>/===
+.dockerignore[OV3T]: F:从 Docker 构建上下文排除 Git、本地数据和开发产物 | R:code:Dockerfile | A:Docker 构建上下文 | S:保留 target 中供 Dockerfile 复制的可运行 JAR
+.gitattributes[FC5T]: F:统一文本 checkout 行尾以稳定 AOCI 原始字节摘要 | R:code:aoci.txt | A:* text=auto eol=lf | S:自动检测的二进制不进行文本换行转换
+.gitignore[FC4T]: F:过滤构建目录、压测输出以及 MemoraX 和 Codex 的本机运行数据 | R:- | A:Git 忽略规则 | S:单独保留压测 results 下的 .gitkeep；Codex 配置及备份均忽略
+AGENTS.md[SG6S]: F:约束 Codex 使用 AOCI 的认知读取、创作、维护及恢复工作流 | R:code:aoci.txt | A:aoci_rules、aoci_overview、aoci_maintain、aoci_update_entry | S:Guide 和机器验证结论优先；禁止用源码补答 Overview Challenge
+Dockerfile[OV6T]: F:把预打包的 Spring Boot 服务和 FFmpeg 封入非 root Java 21 镜像 | R:code:pom.xml,code:docker-compose.yml | A:/app/app.jar；8080/8081 | S:构建前必须已有匹配 target/friend-feed-*.jar 的产物
+README.md[SG7L]: F:说明好友 Feed 的运行方式、API、正确性约束、混合扩散和质量门禁 | R:code:docker-compose.yml,code:docs/runbooks/production-operations.md | A:启动、接口示例、测试与运维入口 | S:MySQL 决定权限和事实；Redis 可降级；种子账号和 HMAC 开发配置仅供联调
+docker-compose.yml[OG7M]: F:编排应用、MySQL、Redis、Kafka、MinIO 及可选可观测性服务 | R:code:Dockerfile,code:src/main/resources/application.yml | A:Docker Compose；observability profile | S:容器内使用 Kafka 内部监听端口；应用依赖基础设施健康检查，链路采集有独立开关
+pom.xml[FV7M]: F:声明 Java 21 Spring Boot 服务、基础设施依赖和 Maven 验证门禁 | R:code:.github/workflows/ci.yml | A:package、verify、skipITs | S:Surefire 排除 IntegrationTest；Failsafe 单独运行；JaCoCo verify 校验最低行覆盖率
+
+===/<repository>/.github/===
+dependabot.yml[FV3T]: F:为 Maven、前端 npm 及 GitHub Actions 安排每周依赖更新 | R:- | A:每个生态最多 5 个更新 PR | S:-
+
+===/<repository>/.github/workflows/===
+ci.yml[OV7S]: F:为 Feed 的前后端质量、基础设施集成和 Compose 冒烟建立 CI 门禁 | R:code:pom.xml,code:scripts/compose-smoke.sh | A:master push、PR、依赖审查 | S:先通过三个质量任务再运行 Compose；前端重建后检查 Spring 静态产物没有漂移
+
+===/<repository>/docs/runbooks/===
+production-operations.md[SO5T]: F:提供 HTTP、JVM、Outbox、Kafka 死信、扩散策略与鉴权故障的处置路径 | R:code:docker-compose.yml | A:告警确认、证据留存、恢复验证 | S:重放前先修复根因并核对状态；外部 IdP 故障期间保留既有验证模式
+
+===/<repository>/frontend/===
+eslint.config.js[FQ3T]: F:为 Vue 与现代 JavaScript 配置 ESLint 规则和环境全局对象 | R:code:frontend/package.json | A:ESLint flat config | S:-
+index.html[EU3T]: F:声明 Vue 开发入口和 Friend Feed 页面元数据 | R:code:frontend/src/main.js | A:#app | S:-
+jsconfig.json[FQ3T]: F:声明 Vue JS 工程的 Bundler 模块解析、别名和类型环境 | R:code:frontend/package.json | A:@/* 指向 src；noEmit | S:-
+package.json[FV5T]: F:声明前端依赖与开发、检查、构建、测试脚本 | R:code:frontend/vite.config.js | A:npm run quality；npm run test:e2e | S:-
+playwright.config.js[FQ4T]: F:配置 Chromium 浏览器测试及 CI 重试与失败证据 | R:code:frontend/package.json | A:E2E_BASE_URL | S:默认指向现有 8080 服务
+vite.config.js[FV5T]: F:配置 Vite 开发代理、嵌入式前端产物和 Vitest 覆盖率门禁 | R:code:frontend/package.json,code:frontend/src/test/setup.js | A:5173；/api 和 /actuator 代理 | S:构建清空 Spring static 输出目录；分支、行、函数与语句覆盖率分别约束
+
+===/<repository>/frontend/src/===
+App.vue[AU6T]: F:在登录页和已登录应用壳间切换，驱动 hash 路由及会话生命周期 | R:code:frontend/src/store.js,code:frontend/src/views/AuthView.vue | A:会话过期事件、登录完成和登出 | S:管理员页的角色过滤只负责界面导航；登出调用失败时也清理本地会话
+api.js[IN7M]: F:统一 API 请求、会话刷新、错误消息和媒体上传读取 | R:code:frontend/src/store.js | A:api、session、endpoints、ApiError | S:并发 401 共享一次刷新；认证路由不会递归刷新；对象存储直传独立于 API 请求封装
+main.js[EU3T]: F:挂载 Vue 根组件并导入全局样式 | R:code:frontend/src/App.vue,code:frontend/src/styles.css | A:#app | S:-
+store.js[AD6T]: F:共享会话与资料、未读数、媒体访问和提示状态 | R:code:frontend/src/api.js | A:bootstrapSession、getProfile、getMediaUrl、clearSession | S:签名 URL 到期前 30 秒刷新；退出时释放本地 Blob URL
+styles.css[CU4S]: F:定义浅色主题、导航、动态与表单组件的响应式布局 | R:code:frontend/src/main.js | A:全局 CSS；1100/760/420 像素断点 | S:-
+
+===/<repository>/frontend/src/components/===
+AppShell.vue[EU4T]: F:呈现已登录应用导航、当前用户信息和未读通知徽章 | R:code:frontend/src/store.js | A:route；navigate、logout 事件 | S:-
+MediaGallery.vue[EU4T]: F:异步获取动态附件访问地址并渲染媒体或加载失败提示 | R:code:frontend/src/store.js | A:attachments | S:-
+PostCard.vue[CU2S]: F:按名称和尺寸渲染共享 SVG 图标 | R:- | A:name；size | S:-
+UiIcon.vue[EU5T]: F:展示动态内容、可见性和媒体，并驱动点赞、评论和删除 | R:code:frontend/src/api.js,code:frontend/src/components/MediaGallery.vue | A:post/social 输入；social-change、deleted 事件 | S:交互成功后由事件更新父组件的社交摘要
+UserAvatar.vue[CU3T]: F:按资料渲染头像，缺头像地址时显示昵称或用户名缩写 | R:- | A:profile；size | S:-
+
+===/<repository>/frontend/src/test/===
+setup.js[TQ3T]: F:设置 Vue 测试 Transition 行为及用例隔离清理 | R:code:frontend/vite.config.js | A:Vitest setupFiles | S:-
+
+===/<repository>/frontend/src/views/===
+AdminView.vue[AO6M]: F:提供 Outbox、死信、读路径影子、扩散策略审计和回填的管理界面 | R:code:frontend/src/api.js | A:重放、策略切换、回填状态操作 | S:后台鉴权独立执行；页面的审核列表使用 beforeId 进行续页
+AuthView.vue[AI6S]: F:组织登录、验证注册与密码重置交互 | R:code:frontend/src/api.js,code:frontend/src/App.vue | A:authenticated 事件；验证码挑战 | S:注册和重置各自使用对应 challengeId
+FeedView.vue[AB7S]: F:组织 Feed 光标翻页、动态可见范围编辑和多媒体发布 | R:code:frontend/src/api.js,code:frontend/src/components/PostCard.vue | A:游标、发布表单、动态列表 | S:发布先上传附件；失败时尽力清理本次已上传附件
+NotificationsView.vue[AU5T]: F:展示通知列表和未读筛选，更新单条或全量已读状态 | R:code:frontend/src/store.js,code:frontend/src/api.js | A:通知分页、未读徽章 | S:-
+PeopleView.vue[AB5S]: F:支持搜索用户、维护好友和黑名单以及处理好友申请 | R:code:frontend/src/api.js | A:发现、好友、申请、黑名单视图 | S:同一对象的操作通过 busyIds 去重
+ProfileView.vue[AU4T]: F:编辑当前用户昵称、简介和头像并同步本地资料缓存 | R:code:frontend/src/store.js,code:frontend/src/api.js | A:updateMe；当前用户预览 | S:-
+
+===/<repository>/loadtest/fanout-threshold/===
+README.md[SP3T]: F:说明固定资源双实例的 PUSH/PULL 基准运行方式、场景及结果落点 | R:code:loadtest/fanout-threshold/run.ps1 | A:Smoke、Full | S:Smoke 不更新默认阈值；不确定的完整实验保留原默认值
+analyze.ps1[KP5S]: F:聚合场景重复数据，比较 PUSH/PULL 并产生经置信门槛筛选的阈值 | R:code:loadtest/fanout-threshold/run.ps1 | A:recommendation.json；分析摘要 | S:建议绑定双实例参考拓扑和 20:1 读写模型；PUSH 阈值按 PULL 的八成向下取整
+apply-recommendation.ps1[XP5T]: F:将通过置信门槛的扩散阈值同步至应用、Compose 配置并归档报告 | R:code:loadtest/fanout-threshold/analyze.ps1,code:docker-compose.yml | A:Recommendation；Report | S:先校验两个配置中各阈值的唯一匹配再落盘；相同阈值可安全重复应用
+docker-compose.yml[OP5S]: F:启动前置 Nginx 的双实例压测环境和独立数据及监控服务 | R:code:loadtest/fanout-threshold/nginx.conf,code:loadtest/fanout-threshold/prometheus.yml | A:压测 Compose 栈 | S:应用固定为每实例 2 核 1 GiB，并关闭自动扩散和影子比对
+fanout-threshold.js[TP5S]: F:以受控到达率并发发布和读取 Feed，度量延迟、错误与可见时间 | R:code:loadtest/fanout-threshold/seed.sql | A:k6 publish、readFeed；自定义指标 | S:使用固定种子身份与本地基准签名配置
+nginx.conf[IN3T]: F:以最少连接策略把压测请求发给两台应用实例 | R:code:loadtest/fanout-threshold/docker-compose.yml | A:监听 8080；friend_feed upstream | S:-
+prometheus.yml[FO3T]: F:每五秒抓取两台压测实例的管理端 Prometheus 指标 | R:code:loadtest/fanout-threshold/docker-compose.yml | A:app-a:8081、app-b:8081 | S:-
+run.ps1[XP6M]: F:编排双实例压测、场景重置、资源采样及置信建议回写 | R:code:loadtest/fanout-threshold/seed.sql,code:loadtest/fanout-threshold/analyze.ps1 | A:Full；Smoke；results 目录 | S:预热排空 Kafka 后再计数；新帖总含作者 Inbox 行；实际死锁数取隔离库的 InnoDB 指标；Smoke 只生成报告
+seed.sql[PP5T]: F:在隔离库初始化确定性的好友图、会话、扩散策略和参考动态 | R:code:loadtest/fanout-threshold/run.ps1 | A:friend_count、fanout_mode、background_posts | S:重置会清空旧场景；种子动态显式填幂等键和指纹；PUSH 才预填好友 Inbox
+
+===/<repository>/monitoring/===
+alert_receiver.py[IO5S]: F:接收告警 Webhook，记录投递计数并可选转发原始正文 | R:code:monitoring/alertmanager.yml | A:/health、/status、/alerts | S:下游转发失败返回 502，让 Alertmanager 可以重试
+alertmanager.yml[FO4T]: F:按告警名分组并将触发与恢复事件投递给运维 Webhook | R:code:monitoring/alert_receiver.py | A:Alertmanager route、receiver | S:-
+alerts.yml[FO5T]: F:定义可用性、HTTP 错误、JVM 堆、Outbox 和死信告警 | R:code:docs/runbooks/production-operations.md | A:Prometheus rules；severity 与 runbook | S:-
+otel-collector.yml[FO4T]: F:接收 OTLP Trace，进行内存限制及批处理后发送到 Jaeger | R:code:docker-compose.yml | A:OTLP gRPC 4317、HTTP 4318 | S:-
+prometheus.yml[FO4T]: F:采集 Spring 管理端指标并将规则触发交给 Alertmanager | R:code:monitoring/alerts.yml,code:monitoring/alertmanager.yml | A:app:8081/actuator/prometheus | S:-
+
+===/<repository>/scripts/===
+compose-smoke.sh[TV5T]: F:对 Compose 栈执行健康检查和可选浏览器、告警、死信冒烟 | R:code:docker-compose.yml,code:scripts/dlt-replay-smoke.sh | A:RUN_E2E、RUN_OBSERVABILITY_E2E、RUN_DLT_E2E | S:通过独立 Compose Project 管理验收环境
+dlt-replay-smoke.sh[TM5T]: F:在验收 Kafka 栈验证坏消息死信捕获和管理员丢弃、重放链路 | R:code:scripts/compose-smoke.sh | A:Compose 冒烟子脚本 | S:使用一次性标识与已配置的演示管理员会话验证
+
+===/<repository>/src/main/java/com/example/feed/===
+FeedApplication.java[EG5T]: F:启动 Spring Boot 服务并开启计划任务调度 | R:code:src/main/resources/application.yml | A:main | S:-
+
+===/<repository>/src/main/java/com/example/feed/api/===
+ApiExceptionHandler.java[EN5T]: F:将业务异常、参数校验和上传超限映射为统一 HTTP 问题响应 | R:- | A:ProblemDetail；HTTP 状态 | S:两种限频异常通过 Retry-After 回传等待秒数
+AuthController.java[EI7S]: F:暴露登录、验证注册、找回密码和会话轮换撤销接口 | R:code:src/main/java/com/example/feed/service/AuthService.java | A:/api/auth；登录、注册、refresh、logout、revoke | S:Refresh Token 通过 Cookie 接收和发送；JSON 返回访问令牌相关信息
+BadRequestException.java[CN2T]: F:携带请求错误原因供 HTTP 400 响应使用 | R:code:src/main/java/com/example/feed/api/ApiExceptionHandler.java | A:BadRequestException | S:-
+CommentController.java[EB4T]: F:按当前 JWT 身份转交评论删除请求 | R:code:src/main/java/com/example/feed/service/EngagementService.java | A:DELETE /api/comments/{commentId} | S:-
+ConflictException.java[CD2T]: F:携带业务状态冲突原因供 HTTP 409 处理 | R:code:src/main/java/com/example/feed/api/ApiExceptionHandler.java | A:ConflictException | S:-
+FanoutBackfillAdminController.java[ER5T]: F:提供扩散历史回填任务的查询及暂停、恢复、重试、取消接口 | R:code:src/main/java/com/example/feed/service/FanoutBackfillAdminService.java | A:/api/admin/fanout-backfills | S:控制器要求 ADMIN 角色
+FanoutPolicyAdminController.java[EP6T]: F:暴露人工扩散模式配置、异步切换和自动治理触发入口 | R:code:src/main/java/com/example/feed/service/FanoutPolicyService.java | A:/api/admin/fanout-policies | S:switch 返回 202；手工动作携带 JWT 解析的操作者 ID
+FanoutPolicyAuditAdminController.java[EO4T]: F:按作者、触发类型和游标读取扩散策略变更审计 | R:code:src/main/java/com/example/feed/service/FanoutPolicyAuditService.java | A:GET /api/admin/fanout-policy-audits；beforeId | S:-
+FeedController.java[EB5T]: F:以当前访问者身份查询 Feed 并转发分页参数 | R:code:src/main/java/com/example/feed/service/FeedQueryService.java | A:GET /api/feed；cursor、size | S:-
+FeedShadowAdminController.java[EO4T]: F:暴露新旧 Feed 影子读比对的指标快照 | R:code:src/main/java/com/example/feed/service/FeedShadowVerifier.java | A:GET /api/admin/feed-shadow/metrics | S:-
+ForbiddenException.java[CI2T]: F:携带操作或资源访问被拒绝的业务原因 | R:code:src/main/java/com/example/feed/api/ApiExceptionHandler.java | A:ForbiddenException | S:-
+InvalidRefreshTokenException.java[CI3T]: F:统一表达 Refresh Token 无效、过期或撤销 | R:code:src/main/java/com/example/feed/api/ApiExceptionHandler.java | A:InvalidRefreshTokenException | S:-
+KafkaDeadLetterAdminController.java[ER5T]: F:暴露死信查询、重放与带备注丢弃入口 | R:code:src/main/java/com/example/feed/service/KafkaDeadLetterAdminService.java | A:/api/admin/kafka-dead-letters | S:重放返回 202；处置动作标记当前操作者
+LoginRateLimitException.java[CI3T]: F:携带限频响应的重试等待时间 | R:code:src/main/java/com/example/feed/api/ApiExceptionHandler.java | A:retryAfterSeconds | S:等待秒数至少为一
+MediaController.java[EB6T]: F:暴露附件代理上传、直传确认、访问凭证、内容流和删除 | R:code:src/main/java/com/example/feed/service/MediaService.java | A:/api/media；access、content、preview | S:读取请求将 JWT 用户传至服务层鉴权，不能用原始对象位置替代授权入口
+NotFoundException.java[CN2T]: F:携带资源不存在的业务原因供 HTTP 404 使用 | R:code:src/main/java/com/example/feed/api/ApiExceptionHandler.java | A:NotFoundException | S:-
+NotificationController.java[EB5T]: F:提供当前用户通知分页、未读筛选与已读更新 | R:code:src/main/java/com/example/feed/service/NotificationService.java | A:/api/notifications；beforeId、read、read-all | S:-
+OutboxAdminController.java[ER5T]: F:刷新并暴露 Outbox 指标，提供管理员事件重放入口 | R:code:src/main/java/com/example/feed/service/OutboxAdminService.java | A:/api/admin/outbox/metrics；/{eventId}/replay | S:重放返回 202，服务层决定状态可否重放
+PostController.java[EB7T]: F:提供幂等发布、动态详情和软删的 HTTP 接口 | R:code:src/main/java/com/example/feed/service/PostService.java | A:/api/posts；Idempotency-Key | S:详情先经过实时可见性检查，再组装展示视图
+PostEngagementController.java[EB5T]: F:提供动态点赞、取消点赞、评论及评论分页 | R:code:src/main/java/com/example/feed/service/EngagementService.java | A:/api/posts/{postId}/like、/comments | S:-
+RelationshipController.java[EB5S]: F:暴露好友申请、好友维护、拉黑和解除拉黑操作 | R:code:src/main/java/com/example/feed/service/RelationshipService.java | A:/api/relationships；申请状态和收件箱方向 | S:-
+UserController.java[EB5T]: F:提供个人资料详情、当前用户修改与用户搜索 | R:code:src/main/java/com/example/feed/service/UserService.java | A:/api/users；me、search、userId | S:-
+VerificationRateLimitException.java[CI3T]: F:携带验证码请求限频的等待时间 | R:code:src/main/java/com/example/feed/api/ApiExceptionHandler.java | A:retryAfterSeconds | S:等待秒数至少为一
+
+===/<repository>/src/main/java/com/example/feed/bootstrap/===
+DemoDataInitializer.java[RD5S]: F:按启动开关注入演示用户、好友、动态、Inbox 和社交数据 | R:code:src/main/resources/application.yml | A:feed.demo-data.enabled | S:固定种子动态作为已初始化标记；种子写入同一事务
+
+===/<repository>/src/main/java/com/example/feed/config/===
+ProductionConfigurationGuard.java[RS7T]: F:在 prod 启动阶段验证关键信任边界和调试开关 | R:code:src/main/resources/application.yml | A:prod profile；启动失败 | S:生产禁用 HMAC、演示数据和验证码明文日志；刷新 Cookie 要求 Secure 和 SameSite=Strict
+
+===/<repository>/src/main/java/com/example/feed/domain/===
+AclRule.java[DS3T]: F:表达动态 ACL 目标的允许或拒绝规则 | R:- | A:ALLOW、DENY | S:-
+FanoutBackfillStatus.java[DR4T]: F:定义扩散回填任务的持久化生命周期状态 | R:- | A:PENDING、RUNNING、PAUSED、COMPLETED、FAILED、CANCELLED | S:-
+FanoutMode.java[DP4T]: F:区分写入 Inbox 与读时聚合两种扩散模式 | R:- | A:PUSH、PULL | S:-
+FanoutPolicyChangeTrigger.java[DO3T]: F:区分扩散审计的手工操作、定时自动及管理员触发自动 | R:- | A:FanoutPolicyChangeTrigger | S:-
+FanoutPolicySource.java[DP3T]: F:区分手工与自动扩散策略来源 | R:- | A:MANUAL、AUTO | S:-
+FeedCandidate.java[DD3T]: F:承载 Feed 候选的帖子标识和发布时刻用于排序 | R:- | A:postId、publishedAt | S:-
+FeedCursor.java[DD4T]: F:表示一个 Feed 来源的发布时间与帖子 ID 边界 | R:- | A:publishedAt、postId | S:-
+FriendRequest.java[DB3T]: F:承载包含双方资料、状态和时间的好友申请投影 | R:- | A:FriendRequest | S:-
+FriendRequestStatus.java[DB3T]: F:定义好友申请的待处理、接受、拒绝与撤回状态 | R:- | A:FriendRequestStatus | S:-
+HybridFeedCursor.java[DD5T]: F:维护 Inbox 与 PULL 源的两个独立排他游标 | R:code:src/main/java/com/example/feed/domain/FeedCursor.java | A:start；inbox、pull | S:首屏两个边界都为空
+MediaAttachment.java[DB4T]: F:承载附件标识、类型、大小、访问 URL 与预览状态 | R:- | A:MediaAttachment | S:兼容构造器把预览状态初始化为 PENDING
+NotificationItem.java[DB3T]: F:承载通知主体、关联对象、消息与读取时间 | R:- | A:read | S:是否已读由 readAt 非空决定
+Post.java[DB4T]: F:承载动态内容、作者、可见范围、状态与发布时间 | R:- | A:Post | S:-
+PostComment.java[DB3T]: F:承载带作者资料与时间的帖子评论 | R:- | A:PostComment | S:-
+PostStatus.java[DD3T]: F:区分可用与已软删的帖子状态 | R:- | A:ACTIVE、DELETED | S:-
+PostView.java[DB4T]: F:将动态与互动计数、当前用户点赞状态和附件合为详情投影 | R:code:src/main/java/com/example/feed/domain/Post.java | A:PostView.from | S:-
+UserProfile.java[DB3T]: F:承载公开用户资料字段 | R:- | A:UserProfile | S:-
+Visibility.java[DS4T]: F:定义好友动态的全部好友、本人、名单纳入和名单排除模式 | R:- | A:Visibility | S:-
+
+===/<repository>/src/main/java/com/example/feed/messaging/===
+FanoutMessage.java[IM4T]: F:定义 Kafka 扩散消息的事件、帖子和重试标识 | R:- | A:FanoutMessage；eventId、postId、attempt、createdAt | S:-
+KafkaConsumerConfig.java[MM6T]: F:配置 Kafka 扩散消费重试、DLT 转发及死信持久化失败重试 | R:code:src/main/java/com/example/feed/messaging/KafkaDeadLetterListener.java | A:DefaultErrorHandler；DLT listener factory | S:扩散失败有界重试后转 DLT；恢复提交与持久化消费者由不同配置控制
+KafkaDeadLetterListener.java[IM5T]: F:消费 DLT 消息并持久化原始位置、异常头与消息体 | R:code:src/main/java/com/example/feed/repository/KafkaDeadLetterRepository.java | A:capture；DLT 消费组 | S:缺失的原始记录头回退到消费记录信息；持久化在事务中完成
+KafkaTopicConfig.java[FM4T]: F:声明业务扩散 Topic 与 DLT 的默认拓扑 | R:- | A:NewTopic Bean | S:两个主题默认各 6 分区、1 副本
+
+===/<repository>/src/main/java/com/example/feed/observability/===
+RequestObservabilityFilter.java[MO5T]: F:关联请求 ID、认证用户和 HTTP 结果并写入结构化日志 | R:code:src/main/resources/application.yml | A:X-Request-Id；MDC requestId | S:仅接受匹配白名单的外部请求 ID，其余生成新值
+
+===/<repository>/src/main/java/com/example/feed/repository/===
+AuthSessionRepository.java[PI7S]: F:持久化会话、刷新令牌哈希、轮换、撤销和过期清理 | R:code:src/main/java/com/example/feed/service/AuthSessionService.java | A:create、rotate、revoke、isActive | S:轮换在持行锁的刷新令牌读取后条件更新；会话记录与令牌记录分开
+EngagementRepository.java[PB5S]: F:幂等写删点赞、写查评论并批量汇总互动摘要 | R:code:src/main/java/com/example/feed/service/EngagementService.java | A:addLike、findStats、addComment | S:点赞 INSERT IGNORE 的返回行数决定是否新增
+FanoutBackfillJobRepository.java[PR8M]: F:在 MySQL 中领取、推进、恢复与操作扩散回填任务 | R:code:src/main/resources/db/migration/V13__fanout_backfill_leases.sql | A:claimNext、completeBatch、recoverExpired | S:领取和过期恢复用 SKIP LOCKED；批次完成或失败必须匹配 RUNNING、处理器和本次 lease token
+FanoutPolicyAuditRepository.java[PO5S]: F:追加扩散策略变更审计并按作者、触发来源和记录 ID 切页 | R:code:src/main/resources/db/migration/V12__fanout_policy_change_audit.sql | A:add、findPage | S:读取多取一条判断是否存在下一页
+FanoutPolicyRepository.java[PP6T]: F:提供扩散模式读取、人工配置和自动策略更新 | R:code:src/main/java/com/example/feed/service/FanoutPolicyService.java | A:resolveMode、upsert、upsertAuto | S:不存在策略时默认为 PUSH；自动删除只匹配 AUTO
+FanoutRepository.java[PB7T]: F:从动态、好友、屏蔽与 ACL 关系批量向好友 Inbox 写扩散 | R:code:src/main/java/com/example/feed/service/FanoutConsumer.java | A:fanoutPost、fanoutPosts | S:INSERT IGNORE 借助 Inbox 唯一键去重；SQL 排除停用帖子、本人可见和不满足实时关系的目标
+FeedInboxRepository.java[PD6T]: F:幂等写入作者 Inbox 并按复合键分页读取候选 | R:code:src/main/java/com/example/feed/domain/FeedCursor.java | A:insertSelf、findPage | S:相同时间以 post_id 稳定决胜；游标为排他条件
+FriendRequestRepository.java[PB6S]: F:存储、重开和条件迁移好友申请并加载双方资料 | R:code:src/main/java/com/example/feed/service/RelationshipService.java | A:createOrReopen、transition、rejectPendingBetween | S:迁移匹配 PENDING 与申请双方对应角色；重开复用既有关系对记录
+KafkaDeadLetterRepository.java[PR6S]: F:持久化死信及其运维处置并支持待处理计量 | R:code:src/main/resources/db/migration/V11__kafka_dead_letter_governance.sql | A:capture、markReplayed、discard | S:重复捕获走唯一位置键；处置须匹配当前状态
+MediaRepository.java[PB7M]: F:管理附件上传、归属、预览任务及清理所需的持久状态 | R:code:src/main/java/com/example/feed/service/MediaService.java | A:insert、markReady、attachToPost | S:绑定要求 READY、未使用且归当前用户；批量更新校验实际影响行数
+NotificationRepository.java[PB5T]: F:持久化通知、查询用户未读状态与分页并写入阅读时间 | R:code:src/main/java/com/example/feed/service/NotificationService.java | A:add、findPage、countUnread、markRead | S:自己触发的事件跳过通知；已读更新绑定收件人
+OutboxRepository.java[PR8S]: F:维护 Outbox 投递、消费确认、超时恢复和失败重放的状态机 | R:code:src/main/java/com/example/feed/service/OutboxDispatcher.java | A:markDispatching、claimForConsumption、recoverTimedOut、replayFailed | S:完成及重试按处理器归属条件更新；管理员重放仅由 FAILED 迁移
+PostRepository.java[PB7M]: F:管理帖子插入、幂等查询、实时状态和扩散模式回填批次写入 | R:code:src/main/java/com/example/feed/service/PostService.java | A:insert、findPostBatchForModeChange、updateDeliveryMode | S:重复幂等键不覆写既有行；历史分页保持发布时间与 ID 的双键边界
+PullFeedRepository.java[PP7S]: F:在有效好友范围内收集活跃 PULL 候选，合并作者缓存和数据库结果 | R:code:src/main/java/com/example/feed/service/AuthorTimelineCache.java | A:findPage、findPageFromDatabase | S:排除双向屏蔽和本人的贴文；作者缓存回源仍限 PULL 活跃帖子，最终按帖子 ID 去重
+RelationshipRepository.java[PB7S]: F:读写归一化好友关系与有向黑名单，提供实时权限查询 | R:code:src/main/java/com/example/feed/service/PermissionService.java | A:addFriend、removeFriend、isActiveUnblockedFriend | S:好友边按大小 ID 归一成无向关系；屏蔽需查两个方向，删除好友以状态表达
+UserRepository.java[PI6S]: F:持久化用户凭据与资料，查询找回账号并辅助作者写操作串行化 | R:code:src/main/java/com/example/feed/service/AuthService.java | A:createVerified、findRecoveryAccount、requireExistsForUpdate | S:密码更新同时撤销会话；作者策略变更使用用户行锁
+VerificationChallengeRepository.java[PI6T]: F:持久化一次性验证码挑战、失败次数、冷却查询与消费状态 | R:code:src/main/java/com/example/feed/service/AccountVerificationService.java | A:create、findForUpdate、consume | S:校验读取锁定挑战行，消费只更新尚未消费的挑战
+
+===/<repository>/src/main/java/com/example/feed/security/===
+CurrentUser.java[CI4T]: F:从已认证 JWT 的指定 claim 提取业务用户 ID | R:code:src/main/java/com/example/feed/security/SecurityConfig.java | A:id(Jwt) | S:正整数 claim 的验证由 JWT 解码链承担
+JwtKeyLoader.java[CI4T]: F:从配置资源读取并解码 RSA 公私钥 | R:code:src/main/java/com/example/feed/security/SecurityConfig.java | A:PEM PUBLIC KEY、PRIVATE KEY | S:公钥使用 X.509；私钥使用 PKCS#8
+JwtTokenService.java[CI6T]: F:为本地用户签发带会话与角色信息的访问 JWT | R:code:src/main/java/com/example/feed/security/SecurityConfig.java | A:issue；AccessToken | S:sid 连接会话记录；配置 audience 时写入，RSA 可附 kid
+LoginRateLimiter.java[MI6S]: F:按账号和来源地址对失败登录计数和临时封禁 | R:code:src/main/java/com/example/feed/service/AuthService.java | A:checkAllowed、recordFailure、recordSuccess | S:Redis Lua 原子递增并设置过期；Redis 失败时降级到进程内状态
+RefreshCookieService.java[CI5T]: F:生成和清除 Refresh Token 的 HttpOnly Cookie | R:code:src/main/java/com/example/feed/api/AuthController.java | A:set、clear | S:清除保持相同名称、路径与域；Secure 与 SameSite 由配置控制
+RefreshTokenService.java[CI4T]: F:生成不可预测的刷新令牌并计算持久化所用摘要 | R:code:src/main/java/com/example/feed/service/AuthService.java | A:generate、hash；SHA-256 | S:-
+SecurityConfig.java[MI8M]: F:建立管理端与 API 安全链，配置 HMAC、RSA 或 OIDC JWT | R:code:src/main/java/com/example/feed/repository/AuthSessionRepository.java | A:JWT 解码、角色映射、BCrypt | S:本地 JWT 验证活动 sid；OIDC 只验证外部令牌，禁用本地签发；issuer 和用户标识始终校验
+
+===/<repository>/src/main/java/com/example/feed/service/===
+AccountVerificationService.java[AI7M]: F:处理注册及密码找回的验证码创建、送达、校验与消费 | R:code:src/main/java/com/example/feed/repository/VerificationChallengeRepository.java | A:requestRegistrationCode、requestPasswordReset、consumeRegistration | S:找回请求对不存在的账户仍给出挑战响应；失败次数在业务校验失败时提交，验证码不能跨用途消费
+AuthService.java[AI8M]: F:编排注册、登录、会话签发、令牌轮换以及密码重置和主动撤销 | R:code:src/main/java/com/example/feed/repository/AuthSessionRepository.java | A:registerVerified、login、refresh、logout、revoke | S:旧令牌重用或轮换失败会撤销整条会话；无效令牌异常不能回滚该撤销
+AuthSessionCleanupJob.java[AI4T]: F:定期清理超过保留窗口的过期或撤销会话 | R:code:src/main/java/com/example/feed/repository/AuthSessionRepository.java | A:clean；session-cleanup 调度 | S:-
+AuthorTimelineCache.java[MP7S]: F:以 Redis 缓存 PULL 作者时间线并按游标分页或回源 | R:code:src/main/java/com/example/feed/repository/PullFeedRepository.java | A:findPage、append、evict | S:只有缓存足量或被标记完整时直接返回；Redis 失败或不完整深页回源
+CursorCodec.java[KD6T]: F:编解码单源与双源 Feed 分页游标并兼容旧版 | R:code:src/main/java/com/example/feed/domain/HybridFeedCursor.java | A:encode、decode、encodeHybrid、decodeHybrid | S:v1 升级时 Inbox 与 PULL 共享旧边界；v2 分别保留两者
+EngagementService.java[AB6T]: F:执行点赞、取消点赞、评论和评论删除并产出互动通知 | R:code:src/main/java/com/example/feed/service/PermissionService.java | A:like、unlike、comment、listComments、deleteComment | S:互动读写复核帖子可见性；只有新增点赞才生成点赞通知
+FanoutAutoPolicyJob.java[AP6S]: F:扫描作者有效好友数、触发自动扩散治理并记录执行快照 | R:code:src/main/java/com/example/feed/service/FanoutPolicyService.java | A:scheduledRefresh、refreshNow、snapshot | S:两阈值形成滞回区间；单作者异常记录后继续评估其他作者
+FanoutBackfillAdminService.java[AR6T]: F:事务化扩散回填任务的查询、暂停、恢复、重试与取消 | R:code:src/main/java/com/example/feed/repository/FanoutBackfillJobRepository.java | A:get、list、pause、resume、retry、cancel | S:任务状态由数据库条件更新判定；存在其他活动任务时拒绝重试
+FanoutBackfillBatchService.java[AR8T]: F:在单事务中重标历史动态、选择性补写 Inbox 并推进回填游标 | R:code:src/main/java/com/example/feed/repository/FanoutBackfillJobRepository.java | A:processBatch；BatchResult | S:锁定任务并校验处理器和 lease token；只有 PUSH 才补写；成功提交后清作者时间线
+FanoutBackfillMetrics.java[CO4T]: F:记录回填领取、恢复、所有权丢失及批次执行统计 | R:code:src/main/java/com/example/feed/service/FanoutBackfillWorker.java | A:FanoutBackfillMetrics；recordBatch | S:-
+FanoutBackfillWorker.java[AR7T]: F:定时回收过期租约并领取有限批次交由事务服务处理 | R:code:src/main/java/com/example/feed/service/FanoutBackfillBatchService.java | A:run；回填调度参数 | S:每次领取使用独立租约标识；异常标记失败前仍需匹配原租约
+FanoutConsumer.java[AM8T]: F:消费发布事件并根据 Outbox 与帖子模式完成写扩散或确认 | R:code:src/main/java/com/example/feed/repository/OutboxRepository.java | A:consume；业务 Kafka Topic | S:先条件认领再核对事件聚合 ID；只有 PUSH 写好友 Inbox；扩散与 Outbox 确认在同一事务
+FanoutPolicyAuditService.java[AO4T]: F:在只读事务中限制扩散审计分页大小并传递过滤条件 | R:code:src/main/java/com/example/feed/repository/FanoutPolicyAuditRepository.java | A:list；默认 20、最多 100 | S:-
+FanoutPolicyService.java[AP8S]: F:统一人工和自动扩散策略变更、历史回填创建与变更审计 | R:code:src/main/java/com/example/feed/repository/FanoutPolicyRepository.java | A:set、switchMode、reset、自动治理 | S:作者行锁串行决策；手工策略优先；活动回填阻止竞争变更；自动切换与回填同事务
+FeedQueryService.java[AB9M]: F:归并 Inbox 与 PULL 独立来源，批量过滤可见性后产出稳定页面 | R:code:src/main/java/com/example/feed/repository/PullFeedRepository.java,code:src/main/java/com/example/feed/service/PermissionService.java | A:getFeed；FeedPage | S:按发布时间和帖子 ID 排序，重叠候选同时推进两路；游标须保留两路已消费位置，不能越过下一条可见记录
+FeedShadowVerifier.java[AO5T]: F:对抽样首屏比对主读与旧读路径的条目、重复和顺序 | R:code:src/main/java/com/example/feed/service/LegacyFeedQueryService.java | A:compareFirstPage、snapshot | S:只输出比较证据；采样失败不作为主读结果
+KafkaDeadLetterAdminService.java[AR6T]: F:对持久化 Kafka 死信执行查询、重发确认及审核丢弃 | R:code:src/main/java/com/example/feed/repository/KafkaDeadLetterRepository.java | A:list、get、replay、discard | S:仅 PENDING 可处置；重放等待 Broker 确认后再条件标记数据库
+KafkaDeadLetterMetrics.java[CO4T]: F:定时采集待处理死信数量和积压时长 | R:code:src/main/java/com/example/feed/repository/KafkaDeadLetterRepository.java | A:KafkaDeadLetterMetrics；refresh | S:-
+LegacyFeedQueryService.java[AB5T]: F:为影子比对保留两源合并并检查权限的旧首屏读取逻辑 | R:code:src/main/java/com/example/feed/service/FeedShadowVerifier.java | A:readFirstPage | S:以数据库 PULL 读取作为比对路径
+MediaCleanupJob.java[AR6T]: F:定时认领并清理未使用附件与遗留对象 | R:code:src/main/java/com/example/feed/repository/MediaRepository.java | A:run；媒体清理调度 | S:以 DELETING 作为跨存储和数据库的重试状态；对象清理后再删除元数据
+MediaPreviewWorker.java[AB6S]: F:领取附件预览任务，运行带超时的 FFmpeg 并保存预览 | R:code:src/main/java/com/example/feed/repository/MediaRepository.java | A:run；预览调度 | S:条件写入失败时删除本次生成的对象；异常与超时会在数据库留下可恢复状态
+MediaService.java[AB8M]: F:编排附件上传、直传令牌、确认、授权访问和未绑定对象删除 | R:code:src/main/java/com/example/feed/repository/MediaRepository.java,code:src/main/java/com/example/feed/service/PermissionService.java | A:upload、initiateUpload、confirmUpload、access、content | S:确认读取对象元数据并校验归属、时限与大小类型；已绑定附件沿用实时帖子权限，未绑定附件限所有者
+NotificationService.java[AB5T]: F:组合通知分页与总未读数并管理阅读状态 | R:code:src/main/java/com/example/feed/repository/NotificationRepository.java | A:list、markRead、markAllRead | S:单条操作未匹配当前用户记录时返回不存在
+OutboxAdminService.java[AR5T]: F:重新排队失败 Outbox 事件并区分不存在与状态冲突 | R:code:src/main/java/com/example/feed/repository/OutboxRepository.java | A:replay | S:-
+OutboxBackoff.java[KR4T]: F:计算带上限的 Outbox 指数重试间隔 | R:- | A:forAttempt | S:溢出时返回最大间隔
+OutboxDispatcher.java[AM7T]: F:领取待投递 Outbox 事件，发布 Kafka 消息并记录确认或重试 | R:code:src/main/java/com/example/feed/repository/OutboxRepository.java | A:dispatch；按帖 ID 选择消息键 | S:先竞争取得处理权；等待有界发送确认；失败交回 Outbox 重试状态机
+OutboxMetrics.java[CO4T]: F:汇总 Outbox 积压、失败、最老积压时间和处理延迟 | R:code:src/main/java/com/example/feed/repository/OutboxRepository.java | A:refresh、snapshot；Prometheus 指标 | S:-
+OutboxRecoveryJob.java[AR6T]: F:周期性恢复超时投递或消费的 Outbox 记录 | R:code:src/main/java/com/example/feed/repository/OutboxRepository.java | A:recover；OutboxBackoff | S:以被扫描的处理者与超时状态作为条件更新依据
+PermissionService.java[DS9T]: F:统一动态存在性与可见性判断，服务 Feed、详情及互动鉴权 | R:code:src/main/java/com/example/feed/repository/RelationshipRepository.java,code:src/main/java/com/example/feed/repository/PostRepository.java | A:filterVisible、requireVisible | S:ACTIVE 作者可见自身；其他访问者先满足当前好友且无双向屏蔽，再应用 INCLUDE/EXCLUDE ACL；不可把 Inbox 当作授权依据
+PostCache.java[MD5T]: F:在 Redis 缓存帖子对象并提供尽力失效 | R:code:src/main/java/com/example/feed/service/PostReadService.java | A:get、put、evict | S:缓存或反序列化失败表现为缺失
+PostPresentationService.java[AB5T]: F:批量合并点赞、评论与附件摘要，构造面向查看者的动态视图 | R:code:src/main/java/com/example/feed/repository/EngagementRepository.java | A:summaries、view；SocialSummary | S:社交统计包含当前查看者的点赞状态
+PostReadService.java[AD5T]: F:对动态 ID 集合优先读取 Redis，将缓存缺失批量交给数据库 | R:code:src/main/java/com/example/feed/service/PostCache.java | A:findByIds | S:数据库回填缓存；对象加载之后仍需独立检查可见性
+PostService.java[AB9S]: F:事务化发布动态、附件绑定、ACL、作者 Inbox 和 Outbox，并提供软删 | R:code:src/main/java/com/example/feed/repository/PostRepository.java,code:src/main/java/com/example/feed/repository/OutboxRepository.java | A:publish、delete；Idempotency-Key | S:重复键须比对规范指纹；无附件指纹兼容旧版；缓存变化在提交之后执行
+RelationshipService.java[AB7S]: F:协调好友申请、好友清理、拉黑和通知的事务处理 | R:code:src/main/java/com/example/feed/repository/RelationshipRepository.java | A:sendRequest、accept、reject、withdraw、block、unblock | S:互相申请不自动变为好友；拉黑同步解除好友并拒绝待处理申请
+UserService.java[AB5T]: F:读取和更新个人资料并按用户 ID 游标搜索 | R:code:src/main/java/com/example/feed/repository/UserRepository.java | A:get、update、search；UserPage | S:未提供的更新字段保持原值；空白头像被清除
+VerificationCodeSender.java[II5T]: F:按验证渠道调用邮箱或短信 Webhook，或按开发开关记录验证码 | R:code:src/main/resources/application.properties | A:send；EMAIL、PHONE | S:无已配置发送端且日志开关关闭时拒绝发送
+
+===/<repository>/src/main/java/com/example/feed/service/storage/===
+LocalMediaStorage.java[ID5T]: F:实现本地目录下的媒体保存、读取、元数据与幂等删除 | R:code:src/main/java/com/example/feed/service/storage/MediaStorage.java | A:LOCAL provider | S:解析规范化路径并限制在配置根目录下
+MediaStorage.java[LD5T]: F:定义媒体对象存储操作和可选的直传、下载签名能力 | R:code:src/main/java/com/example/feed/service/MediaService.java | A:put、read、head、delete、presignPut、presignGet | S:默认签名功能返回空，由服务降级为代理
+MediaStorageRegistry.java[AD4T]: F:按提供方名称路由对象操作并解析部署默认后端 | R:code:src/main/java/com/example/feed/service/storage/MediaStorage.java | A:defaultStorage、require | S:-
+S3MediaStorage.java[ID6S]: F:用 S3 客户端保存、读取、检查及删除对象并签发短效 URL | R:code:src/main/java/com/example/feed/service/storage/MediaStorage.java | A:S3 provider；presignPut、presignGet | S:服务器访问与签名可使用不同端点；签名头不向客户端传递 Host
+
+===/<repository>/src/main/resources/===
+application.properties[FI4T]: F:从环境配置验证码有效期、冷却、次数及渠道 Webhook | R:code:src/main/java/com/example/feed/service/AccountVerificationService.java | A:feed.security.verification.* | S:验证码输出日志默认关闭
+application.yml[FG8S]: F:组织数据库、Redis、Kafka、鉴权、Feed、媒体和管理端环境配置 | R:code:docker-compose.yml,code:src/main/java/com/example/feed/config/ProductionConfigurationGuard.java | A:Spring Boot application 配置 | S:生产环境由启动守卫进一步约束；扩散策略、回填、媒体预览和影子读各自独立配置
+
+===/<repository>/src/main/resources/db/migration/===
+V10__production_media_storage.sql[PD5T]: F:扩展媒体元数据表以支持多存储、上传生命周期和异步处理预览 | R:code:src/main/java/com/example/feed/repository/MediaRepository.java | A:Flyway V10 | S:旧附件默认为 LOCAL/READY，按原创建时间补 ready_at
+V11__kafka_dead_letter_governance.sql[PR6T]: F:创建带处置审计和待处理索引的 Kafka 死信表 | R:code:src/main/java/com/example/feed/repository/KafkaDeadLetterRepository.java | A:Flyway V11 | S:以原 Topic、Partition、Offset 三元组唯一化
+V12__fanout_policy_change_audit.sql[PO5T]: F:创建包含模式前后值、触发人和回填关联的策略审计表 | R:code:src/main/java/com/example/feed/repository/FanoutPolicyAuditRepository.java | A:Flyway V12；fanout_policy_change_audit | S:-
+V13__fanout_backfill_leases.sql[PR6T]: F:为回填任务增加租约、恢复统计及过期扫描索引 | R:code:src/main/java/com/example/feed/repository/FanoutBackfillJobRepository.java | A:Flyway V13；lease_token、lease_expires_at、recovery_count | S:升级将无租约的旧 RUNNING 任务重新入队并保留已提交游标和计数
+V1__init.sql[PD7T]: F:建立用户、好友、拉黑、帖子 ACL、Inbox 和 Outbox 基础关系表 | R:code:src/main/java/com/example/feed/repository/FeedInboxRepository.java | A:Flyway V1 | S:好友无向边要求低 ID 在前；Inbox 主键是 owner_id 与 post_id
+V2__add_user_credentials.sql[PI5T]: F:增补不可空的用户名与密码哈希并迁移老账号 | R:code:src/main/java/com/example/feed/repository/UserRepository.java | A:Flyway V2；用户名唯一 | S:历史用户保留记录，合成用户名并禁用旧账号登录
+V3__outbox_reliability_and_post_idempotency.sql[PR7T]: F:为发布幂等和 Outbox 处理权、重放统计增加约束与索引 | R:code:src/main/java/com/example/feed/repository/OutboxRepository.java | A:Flyway V3；(author_id,idempotency_key) | S:历史动态用自身 ID 和独立 legacy 指纹补齐非空列
+V4__social_product_loop.sql[PD6T]: F:增加好友申请、通知、互动、附件及用户公开资料的数据结构 | R:code:src/main/java/com/example/feed/repository/FriendRequestRepository.java | A:Flyway V4 | S:好友申请对使用归一化生成列唯一化；点赞以帖子加用户唯一
+V5__auth_sessions.sql[PI6T]: F:建立用户会话及其刷新令牌轮换、撤销和过期记录 | R:code:src/main/java/com/example/feed/repository/AuthSessionRepository.java | A:Flyway V5；auth_sessions、auth_refresh_tokens | S:令牌摘要唯一；删除会话级联删除其令牌
+V6__account_verification_and_password_recovery.sql[PI5T]: F:增加用户联系方式和密码更新时间，创建验证码挑战记录 | R:code:src/main/java/com/example/feed/repository/VerificationChallengeRepository.java | A:Flyway V6；email、phone、auth_verification_challenges | S:-
+V7__hybrid_fanout.sql[PP6T]: F:添加作者扩散策略、帖子交付模式和 PULL 时间线索引 | R:code:src/main/java/com/example/feed/repository/PullFeedRepository.java | A:Flyway V7；feed_author_policy | S:存量帖子默认 PUSH；PULL 索引匹配作者、状态与逆序时间线
+V8__fanout_automation.sql[PP4T]: F:补充自动策略来源、好友数和评估时间字段 | R:code:src/main/java/com/example/feed/repository/FanoutPolicyRepository.java | A:Flyway V8 | S:历史策略默认归类为 MANUAL
+V9__fanout_backfill_jobs.sql[PR7T]: F:建立持久化历史回填任务、运行状态、游标和进度 | R:code:src/main/java/com/example/feed/repository/FanoutBackfillJobRepository.java | A:Flyway V9 | S:生成列唯一约束保证每作者最多一个 PENDING、RUNNING 或 PAUSED 任务
+
+===/<repository>/src/main/resources/static/assets/===
+index-DCD4LTSp.css[OU3T]: F:交付已构建的响应式页面样式给 Spring 静态站点 | R:code:frontend/src/styles.css | A:静态 CSS；哈希资产 | S:随前端构建再生成
+index-DT-V1q8i.js[OU4T]: F:交付包含 Vue 运行时与好友动态页面的浏览器脚本 | R:code:frontend/src/App.vue | A:静态 JS；哈希资产 | S:随 Vite 构建再生成，由静态 index.html 引用
+
+===/<repository>/src/main/resources/static/===
+index.html[EU4T]: F:提供 Spring 静态单页入口及已构建资源引用 | R:code:frontend/vite.config.js | A:/index.html；#app | S:HTML 与同一次构建的 CSS/JS 哈希配套发布
+
+===/<repository>/src/test/java/com/example/feed/api/===
+FeedSecurityTest.java[TI5T]: F:用 MockMvc 验证静态页面可公开加载及 Feed 使用经验证的 JWT 用户标识 | R:code:src/main/java/com/example/feed/security/SecurityConfig.java | A:JWT subject 作为 viewerId；伪造请求头不获得身份 | S:-
+
+===/<repository>/src/test/java/com/example/feed/config/===
+ProductionConfigurationGuardTest.java[TS5T]: F:验证 prod 启动守卫拒绝弱鉴权、调试功能和不安全刷新 Cookie | R:code:src/main/java/com/example/feed/config/ProductionConfigurationGuard.java | A:本地允许开发配置；prod 允许加固配置 | S:-
+
+===/<repository>/src/test/java/com/example/feed/messaging/===
+KafkaFanoutIntegrationTest.java[TM6S]: F:用真实基础设施验证 Outbox 到 Kafka、PUSH 幂等、PULL 读合并和 DLT 捕获 | R:code:src/main/java/com/example/feed/service/FanoutConsumer.java | A:SpringBootTest；随机 HTTP 端口 | S:真实 MySQL/Kafka 后端；须通过集成测试入口执行
+
+===/<repository>/src/test/java/com/example/feed/observability/===
+RequestObservabilityFilterTest.java[TO4T]: F:验证请求关联 ID 的安全复用与无效值替换 | R:code:src/main/java/com/example/feed/observability/RequestObservabilityFilter.java | A:X-Request-Id 响应回显 | S:-
+
+===/<repository>/src/test/java/com/example/feed/repository/===
+FanoutBackfillJobRepositoryIntegrationTest.java[TR7M]: F:用 MySQL 验证并发领取、租约回收、状态变更与过期持有者隔离 | R:code:src/main/java/com/example/feed/repository/FanoutBackfillJobRepository.java | A:并发领取及恢复；按任务推进游标 | S:用独立操作越过测试事务边界检测真实锁竞争；旧 lease 不能完成或标失败
+FanoutBackfillJobSerializationTest.java[TS4T]: F:验证回填任务对外 JSON 可展示租约状态且隐藏租约令牌 | R:code:src/main/java/com/example/feed/repository/FanoutBackfillJobRepository.java | A:回填管理 JSON | S:-
+FanoutPolicyAuditRepositoryIntegrationTest.java[TO5T]: F:用数据库验证策略审计的过滤组合和稳定 ID 游标 | R:code:src/main/java/com/example/feed/repository/FanoutPolicyAuditRepository.java | A:按作者、触发类型分页 | S:-
+FriendRequestRepositoryTest.java[TB3T]: F:验证好友申请迁移 SQL 的角色列条件保留必要空格 | R:code:src/main/java/com/example/feed/repository/FriendRequestRepository.java | A:transitionSql | S:-
+KafkaDeadLetterRepositoryIntegrationTest.java[TR5T]: F:验证死信重复捕获合并与处置审计 | R:code:src/main/java/com/example/feed/repository/KafkaDeadLetterRepository.java | A:MySQL 集成；捕获、解析状态 | S:-
+OutboxRepositoryIntegrationTest.java[TR5T]: F:验证 Outbox 最后一次超时变为 FAILED 并可手工重放 | R:code:src/main/java/com/example/feed/repository/OutboxRepository.java | A:MySQL 集成；恢复、重放 | S:-
+
+===/<repository>/src/test/java/com/example/feed/security/===
+JwtTokenServiceTest.java[TI5S]: F:验证本地 JWT 签发与解码、HMAC 密钥长度、会话撤销及 RSA 密钥对 | R:code:src/main/java/com/example/feed/security/JwtTokenService.java | A:JwtTokenService、SecurityConfig | S:-
+LoginRateLimiterTest.java[TI4T]: F:验证 Redis 不可用时登录限流退回本地并仍执行封禁 | R:code:src/main/java/com/example/feed/security/LoginRateLimiter.java | A:限流降级用例 | S:-
+RefreshCookieServiceTest.java[TI4T]: F:验证刷新 Cookie 的安全属性和同域同路径清除 | R:code:src/main/java/com/example/feed/security/RefreshCookieService.java | A:Set-Cookie；即时过期 | S:-
+RefreshTokenServiceTest.java[TI3T]: F:验证不透明刷新令牌的长度、差异与哈希稳定性 | R:code:src/main/java/com/example/feed/security/RefreshTokenService.java | A:令牌生成及 SHA-256 摘要 | S:-
+
+===/<repository>/src/test/java/com/example/feed/service/===
+AccountVerificationServiceTest.java[TI5S]: F:验证验证码依赖注入、规范化、哈希存储、一次性消费和错误次数 | R:code:src/main/java/com/example/feed/service/AccountVerificationService.java | A:注册检查；错误验证码 | S:-
+AuthServiceTest.java[TI5T]: F:验证注册规范化与密码哈希、用户名冲突和历史无凭据用户拒绝登录 | R:code:src/main/java/com/example/feed/service/AuthService.java | A:注册；本地登录 | S:-
+AuthSessionCleanupJobTest.java[TI3T]: F:验证会话清理按当前时间减去保留期确定截止 | R:code:src/main/java/com/example/feed/service/AuthSessionCleanupJob.java | A:七天保留时间用例 | S:-
+AuthSessionServiceTest.java[TI5T]: F:验证登录创建持久会话、轮换刷新令牌和重放撤销 | R:code:src/main/java/com/example/feed/service/AuthService.java | A:会话登录；Refresh Token 轮换 | S:-
+AuthorTimelineCacheTest.java[TP5T]: F:验证作者时间线的 Redis 降级回源及微秒时间表示 | R:code:src/main/java/com/example/feed/service/AuthorTimelineCache.java | A:数据库加载；ZSET 成员 | S:-
+CursorCodecTest.java[TD5T]: F:验证游标微秒精度、非法输入拒绝和 v1 到双位置的兼容 | R:code:src/main/java/com/example/feed/service/CursorCodec.java | A:单源与双源 round-trip | S:-
+EngagementServiceTest.java[TB5T]: F:验证首个点赞和评论发通知，而重复点赞不重复通知 | R:code:src/main/java/com/example/feed/service/EngagementService.java | A:互动摘要和通知副作用 | S:-
+FanoutAutoPolicyJobTest.java[TP5T]: F:验证自动扩散评估汇总、中途失败隔离和管理员触发身份 | R:code:src/main/java/com/example/feed/service/FanoutAutoPolicyJob.java | A:评估快照；AUTO_ADMIN | S:-
+FanoutBackfillAdminServiceTest.java[TR5T]: F:验证回填暂停、从已存游标恢复和活动冲突阻止重试 | R:code:src/main/java/com/example/feed/service/FanoutBackfillAdminService.java | A:回填管理状态迁移 | S:-
+FanoutBackfillBatchServiceTest.java[TR6S]: F:验证 PUSH/PULL 回填推进、Inbox 条件补写及租约校验 | R:code:src/main/java/com/example/feed/service/FanoutBackfillBatchService.java | A:批次结果、游标与缓存失效 | S:-
+FanoutBackfillWorkerTest.java[TR5T]: F:验证定时 Worker 过期恢复、空队列退出和按租约标记批次失败 | R:code:src/main/java/com/example/feed/service/FanoutBackfillWorker.java | A:领取及失败处理 | S:-
+FanoutConsumerTest.java[TM5T]: F:验证 PUSH 消费写 Inbox，PULL 跳过 Inbox 且确认 Outbox 和维护缓存 | R:code:src/main/java/com/example/feed/service/FanoutConsumer.java | A:consume；PUSH/PULL 分支 | S:-
+FanoutPolicyServiceIntegrationTest.java[TP7S]: F:在 MySQL 验证策略、回填任务和审计的原子性与并发唯一性 | R:code:src/main/java/com/example/feed/service/FanoutPolicyService.java | A:重复与并发自动评估；审计失败回滚 | S:部分用例禁用测试级事务以实际验证服务的回滚与提交
+FanoutPolicyServiceTest.java[TP6M]: F:验证缺省 PUSH、手工设置、审计和异步历史回填的策略规则 | R:code:src/main/java/com/example/feed/service/FanoutPolicyService.java | A:手工和自动策略决策；回填创建 | S:-
+FeedQueryServiceTest.java[TB7S]: F:验证混合 Feed 的连续游标、不同规模来源、权限过滤及重叠去重 | R:code:src/main/java/com/example/feed/service/FeedQueryService.java | A:多页读结果；每源光标；无重复与漏读 | S:同时断言结果顺序和续页位置，覆盖过渡期两路候选重叠
+FeedShadowVerifierTest.java[TO4T]: F:验证影子验证器统计完全匹配、缺项和重复而不抛错 | R:code:src/main/java/com/example/feed/service/FeedShadowVerifier.java | A:影子读取指标快照 | S:-
+KafkaDeadLetterAdminServiceTest.java[TR5T]: F:验证死信重放发送原消息后记录操作者且拒绝重复处置 | R:code:src/main/java/com/example/feed/service/KafkaDeadLetterAdminService.java | A:Broker 发送确认；状态约束 | S:-
+MediaServiceTest.java[TB5T]: F:验证许可图片写入本地并供所有者读取及不支持类型拒绝 | R:code:src/main/java/com/example/feed/service/MediaService.java | A:临时本地媒体目录；上传与读取 | S:-
+NotificationServiceTest.java[TB4T]: F:验证通知标记按收件人限制及全部已读计数 | R:code:src/main/java/com/example/feed/service/NotificationService.java | A:markRead、markAllRead | S:-
+OutboxAdminServiceTest.java[TR4T]: F:验证管理员仅能重放 FAILED 事件并区分活跃与不存在 | R:code:src/main/java/com/example/feed/service/OutboxAdminService.java | A:重放状态检查 | S:-
+OutboxBackoffTest.java[TR3T]: F:验证 Outbox 延迟的指数增长与配置封顶 | R:code:src/main/java/com/example/feed/service/OutboxBackoff.java | A:forAttempt | S:-
+PermissionServiceTest.java[TS6T]: F:验证作者读取、实时好友约束、ACL 与软删的可见性规则 | R:code:src/main/java/com/example/feed/service/PermissionService.java | A:canView | S:过时 Inbox 记录不得授予访问权
+PostServiceIdempotencyTest.java[TB6S]: F:验证发布请求幂等、冲突、包含附件的指纹和发布模式快照 | R:code:src/main/java/com/example/feed/service/PostService.java | A:相同键的复用与不同载荷冲突 | S:空附件保持旧指纹；幂等命中不重复写 Outbox
+RelationshipServiceTest.java[TB5T]: F:验证好友申请通知、重复待处理拒绝和收件人接受行为 | R:code:src/main/java/com/example/feed/service/RelationshipService.java | A:sendRequest；accept | S:-
+UserServiceTest.java[TB4T]: F:验证资料部分更新字段保留及用户搜索游标边界 | R:code:src/main/java/com/example/feed/service/UserService.java | A:update；search | S:-
+
+===/<repository>/src/test/java/com/example/feed/support/===
+IntegrationContainers.java[TQ5T]: F:为集成测试提供复用的 MySQL、Kafka 和 Redis 容器及动态属性 | R:code:pom.xml | A:registerMySql、registerKafka、registerRedis | S:按需启动容器并使用动态端点
