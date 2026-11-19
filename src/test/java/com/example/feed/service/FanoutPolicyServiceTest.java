@@ -202,7 +202,7 @@ class FanoutPolicyServiceTest {
     private FanoutBackfillJob job(FanoutMode source, FanoutMode target, long total) {
         Instant now = Instant.parse("2026-08-16T00:00:00Z");
         return new FanoutBackfillJob("job-1", 7, source, target, FanoutBackfillStatus.PENDING,
-                "reason", null, total, 0, 0, null, null, 0, null,
-                now, null, null, 99L, now, null, null, now);
+                "reason", null, total, 0, 0, null, null, 0, 0, null,
+                now, null, null, null, null, 99L, now, null, null, now);
     }
 }

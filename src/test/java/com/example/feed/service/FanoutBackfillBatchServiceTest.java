@@ -36,11 +36,11 @@ class FanoutBackfillBatchServiceTest {
                         new PostRepository.ModeChangeCandidate("p1", first)));
         when(posts.updateDeliveryMode(List.of("p2", "p1"), FanoutMode.PULL)).thenReturn(2);
 
-        var result = service.processBatch("job", "worker", 2);
+        var result = service.processBatch("job", "worker", "lease", 2);
 
         assertThat(result.completed()).isFalse();
         assertThat(result.processedPosts()).isEqualTo(2);
-        verify(jobs).completeBatch("job", "worker", 2, 0, first, "p1", false);
+        verify(jobs).completeBatch("job", "worker", "lease", 2, 0, first, "p1", false);
         verify(fanout, never()).fanoutPosts(List.of("p2", "p1"));
         verify(timeline).evict(7);
     }
@@ -54,11 +54,11 @@ class FanoutBackfillBatchServiceTest {
         when(posts.updateDeliveryMode(List.of("p1"), FanoutMode.PUSH)).thenReturn(1);
         when(fanout.fanoutPosts(List.of("p1"))).thenReturn(6);
 
-        var result = service.processBatch("job", "worker", 100);
+        var result = service.processBatch("job", "worker", "lease", 100);
 
         assertThat(result.completed()).isTrue();
         assertThat(result.inboxRowsInserted()).isEqualTo(6);
-        verify(jobs).completeBatch("job", "worker", 1, 6, publishedAt, "p1", true);
+        verify(jobs).completeBatch("job", "worker", "lease", 1, 6, publishedAt, "p1", true);
     }
 
     @Test
@@ -68,10 +68,29 @@ class FanoutBackfillBatchServiceTest {
         when(posts.findPostBatchForModeChange(7, FanoutMode.PULL,
                 job.lastPublishedAt(), job.lastPostId(), 6)).thenReturn(List.of());
 
-        var result = service.processBatch("job", "worker", 100);
+        var result = service.processBatch("job", "worker", "lease", 100);
 
         assertThat(result.completed()).isTrue();
-        verify(jobs).completeWithoutMoreCandidates("job", "worker");
+        verify(jobs).completeWithoutMoreCandidates("job", "worker", "lease");
+    }
+
+    @Test
+    void staleLeaseIsRejectedBeforeReadingOrWritingBusinessData() {
+        FanoutBackfillJob claimedByNewOwner = job(FanoutMode.PUSH, 10, 0);
+        when(jobs.findForUpdate("job")).thenReturn(Optional.of(claimedByNewOwner));
+
+        var result = service.processBatch("job", "worker", "stale-lease", 100);
+
+        assertThat(result.ignored()).isTrue();
+        verify(posts, never()).findPostBatchForModeChange(
+                org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.anyInt());
+        verify(jobs, never()).completeBatch(org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.anyString(), org.mockito.ArgumentMatchers.anyString(),
+                org.mockito.ArgumentMatchers.anyLong(), org.mockito.ArgumentMatchers.anyLong(),
+                org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(),
+                org.mockito.ArgumentMatchers.anyBoolean());
     }
 
     private FanoutBackfillJob job(FanoutMode target, long total, long processed) {
@@ -81,7 +100,8 @@ class FanoutBackfillBatchServiceTest {
         return new FanoutBackfillJob("job", 7,
                 target == FanoutMode.PULL ? FanoutMode.PUSH : FanoutMode.PULL,
                 target, FanoutBackfillStatus.RUNNING, null, null, total, processed,
-                0, cursor, cursorId, 0, null, now, now, "worker", 99L,
+                0, cursor, cursorId, 0, 0, null, now, now, "worker", "lease",
+                now.plusSeconds(300), 99L,
                 now, now, null, now);
     }
 }

@@ -6,8 +6,10 @@ import com.example.feed.repository.FanoutBackfillJobRepository;
 import com.example.feed.repository.FanoutPolicyAuditRepository;
 import com.example.feed.repository.FanoutPolicyRepository;
 import com.example.feed.repository.PostRepository;
+import com.example.feed.repository.RelationshipRepository;
 import com.example.feed.repository.UserRepository;
 import com.example.feed.support.IntegrationContainers;
+import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
@@ -21,12 +23,15 @@ import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.util.UUID;
+import java.util.List;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
 
 @JdbcTest
 @AutoConfigureTestDatabase(replace = AutoConfigureTestDatabase.Replace.NONE)
@@ -94,6 +99,65 @@ class FanoutPolicyServiceIntegrationTest {
         }
         assertThat(count("fanout_backfill_jobs", authorId)).isEqualTo(1);
         assertThat(count("fanout_policy_change_audit", authorId)).isEqualTo(1);
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void concurrentAutomaticJobsCreateOneAtomicChange() throws Exception {
+        long authorId = createUser();
+        RelationshipRepository relationships = mock(RelationshipRepository.class);
+        when(relationships.findConnectionCountsAfter(0, 10)).thenReturn(List.of(
+                new RelationshipRepository.ConnectionCount(authorId, 12_000)));
+        var firstJob = autoJob(relationships);
+        var secondJob = autoJob(relationships);
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+
+        try (var executor = Executors.newFixedThreadPool(2)) {
+            var first = executor.submit(() -> refreshAfterSignal(firstJob, ready, start));
+            var second = executor.submit(() -> refreshAfterSignal(secondJob, ready, start));
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+            assertThat(first.get(10, TimeUnit.SECONDS).promotedThisRun()
+                    + second.get(10, TimeUnit.SECONDS).promotedThisRun()).isEqualTo(1);
+        }
+        assertThat(policies.resolveMode(authorId)).isEqualTo(FanoutMode.PULL);
+        assertThat(count("fanout_backfill_jobs", authorId)).isEqualTo(1);
+        assertThat(count("fanout_policy_change_audit", authorId)).isEqualTo(1);
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void failedAutomaticTransactionCanBeRetriedByAnotherInstance() {
+        long authorId = createUser();
+
+        assertThatThrownBy(() -> service.applyAutomatic(authorId, 12_000, 10_000, 8_000,
+                FanoutPolicyChangeTrigger.AUTO_ADMIN, Long.MAX_VALUE))
+                .isInstanceOf(DataIntegrityViolationException.class);
+        assertThat(policies.find(authorId)).isEmpty();
+        assertThat(count("fanout_backfill_jobs", authorId)).isZero();
+        assertThat(count("fanout_policy_change_audit", authorId)).isZero();
+
+        var retried = service.applyAutomatic(authorId, 12_000, 10_000, 8_000,
+                FanoutPolicyChangeTrigger.AUTO_SCHEDULED, null);
+        assertThat(retried.outcome()).isEqualTo(FanoutPolicyService.AutoPolicyOutcome.CHANGED);
+        assertThat(count("fanout_backfill_jobs", authorId)).isEqualTo(1);
+        assertThat(count("fanout_policy_change_audit", authorId)).isEqualTo(1);
+    }
+
+    private FanoutAutoPolicyJob autoJob(RelationshipRepository relationships) {
+        return new FanoutAutoPolicyJob(relationships, service, new SimpleMeterRegistry(),
+                true, 10_000, 8_000, 10, 1);
+    }
+
+    private FanoutAutoPolicyJob.Snapshot refreshAfterSignal(
+            FanoutAutoPolicyJob job, CountDownLatch ready, CountDownLatch start)
+            throws InterruptedException {
+        ready.countDown();
+        if (!start.await(5, TimeUnit.SECONDS)) {
+            throw new IllegalStateException("concurrent job test did not start");
+        }
+        return job.refresh();
     }
 
     private FanoutPolicyService.AutoPolicyResult applyAfterSignal(

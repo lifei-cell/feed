@@ -28,23 +28,25 @@ public class FanoutBackfillBatchService {
     }
 
     @Transactional
-    public BatchResult processBatch(String jobId, String processorId, int configuredBatchSize) {
+    public BatchResult processBatch(String jobId, String processorId, String leaseToken,
+                                    int configuredBatchSize) {
         var job = jobs.findForUpdate(jobId)
                 .orElseThrow(() -> new IllegalStateException("回填任务不存在: " + jobId));
         if (job.status() != FanoutBackfillStatus.RUNNING
-                || !Objects.equals(job.processorId(), processorId)) {
+                || !Objects.equals(job.processorId(), processorId)
+                || !Objects.equals(job.leaseToken(), leaseToken)) {
             return new BatchResult(0, 0, false, true);
         }
         long remaining = job.totalPosts() - job.processedPosts();
         if (remaining <= 0) {
-            jobs.completeWithoutMoreCandidates(jobId, processorId);
+            jobs.completeWithoutMoreCandidates(jobId, processorId, leaseToken);
             return new BatchResult(0, 0, true, false);
         }
         int batchSize = (int) Math.min(configuredBatchSize, remaining);
         var candidates = posts.findPostBatchForModeChange(
                 job.authorId(), job.targetMode(), job.lastPublishedAt(), job.lastPostId(), batchSize);
         if (candidates.isEmpty()) {
-            jobs.completeWithoutMoreCandidates(jobId, processorId);
+            jobs.completeWithoutMoreCandidates(jobId, processorId, leaseToken);
             afterCommit(() -> authorTimeline.evict(job.authorId()));
             return new BatchResult(0, 0, true, false);
         }
@@ -58,7 +60,7 @@ public class FanoutBackfillBatchService {
         int inboxRows = job.targetMode() == FanoutMode.PUSH ? fanout.fanoutPosts(postIds) : 0;
         var last = candidates.get(candidates.size() - 1);
         boolean completed = job.processedPosts() + candidates.size() >= job.totalPosts();
-        jobs.completeBatch(jobId, processorId, candidates.size(), inboxRows,
+        jobs.completeBatch(jobId, processorId, leaseToken, candidates.size(), inboxRows,
                 last.publishedAt(), last.postId(), completed);
         afterCommit(() -> authorTimeline.evict(job.authorId()));
         return new BatchResult(candidates.size(), inboxRows, completed, false);
