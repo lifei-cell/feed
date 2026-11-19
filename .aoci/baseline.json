@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-19T01:25:50Z",
-  "updated_at": "2026-11-19T02:08:28Z",
+  "updated_at": "2026-11-19T11:30:25Z",
   "files": {
     ".dockerignore": {
       "role": "index",
@@ -57,6 +57,12 @@
       "size": 55299,
       "normalized_sha256": "972e1bd15094269659a58497f2f2b989f8c4d994cfe97bd6c0e0422e59532aeb"
     },
+    "aoci.database.txt": {
+      "role": "index",
+      "sha256": "9c7f75d7975842938018bf21f90cd8585da005643d379e495c33075c5663f82e",
+      "size": 7396,
+      "normalized_sha256": "9c7f75d7975842938018bf21f90cd8585da005643d379e495c33075c5663f82e"
+    },
     "aoci.meta.txt": {
       "role": "index",
       "sha256": "5ccd06dd2198435423141174e4f3eaed7e7645644070e0b5cc2e20dbc889172a",
@@ -65,9 +71,9 @@
     },
     "aoci.txt": {
       "role": "index",
-      "sha256": "d6be70035174488ad991a0a07d9bad4c2c79644f5e6ab83844079182b9876cd2",
-      "size": 293,
-      "normalized_sha256": "d6be70035174488ad991a0a07d9bad4c2c79644f5e6ab83844079182b9876cd2"
+      "sha256": "b590059b2658c6379cf6dbe275e66fc577d4ded53f1431baca1748f9d1e4ae72",
+      "size": 399,
+      "normalized_sha256": "b590059b2658c6379cf6dbe275e66fc577d4ded53f1431baca1748f9d1e4ae72"
     },
     "docker-compose.yml": {
       "role": "index",
@@ -1481,5 +1487,143 @@
       ]
     },
     "apply_authorization_mode": "auto"
+  },
+  "database_cognition": {
+    "version": "database-cognition-binding/v1",
+    "entries": [
+      {
+        "object_ref": "database://feed/feed/auth_refresh_tokens",
+        "source_id": "feed",
+        "evidence_version": "database-evidence/v1",
+        "table_evidence_sha256": "7249ef3d5e6ff226f8c239f70c5ae5dcc2a93c1802ada95d443bed131a3fce00",
+        "entry_sha256": "223d451c1795283d27d800a27e376acae8dbfa4251a9b93355b94f207cce945c"
+      },
+      {
+        "object_ref": "database://feed/feed/auth_sessions",
+        "source_id": "feed",
+        "evidence_version": "database-evidence/v1",
+        "table_evidence_sha256": "2244db6c5efaa6895c73be1c6b8d70e077ae0c1613732eb35d277201ec63330a",
+        "entry_sha256": "989715d318d3b441a48e020567bfaa1967b01adff48e595be0a480c11752804d"
+      },
+      {
+        "object_ref": "database://feed/feed/auth_verification_challenges",
+        "source_id": "feed",
+        "evidence_version": "database-evidence/v1",
+        "table_evidence_sha256": "62d06576f0f379416bb156d7f0b30ec566958c322f4fdc788cad8059dd6e67b4",
+        "entry_sha256": "7d25d5208269221c23a097155428aa79d1f831d3fe0f59a359edae2b17531e46"
+      },
+      {
+        "object_ref": "database://feed/feed/blocks",
+        "source_id": "feed",
+        "evidence_version": "database-evidence/v1",
+        "table_evidence_sha256": "cd0427b706005512bf0c23897f1374cd44db7f06052f9379dca7cd7e2a78c659",
+        "entry_sha256": "3aab8b458f1a811fc8cf44d554951afb81b6a9cb617c6b771958717e70901226"
+      },
+      {
+        "object_ref": "database://feed/feed/fanout_backfill_jobs",
+        "source_id": "feed",
+        "evidence_version": "database-evidence/v1",
+        "table_evidence_sha256": "72f67012277f3f7bd5cc78df36ff583a7016b8a6b04ae8bd022e47ae341f27d8",
+        "entry_sha256": "feb756132765e96c957e52ce9c9342575dd7d8f7df0fcb712838a7aef7b0d858"
+      },
+      {
+        "object_ref": "database://feed/feed/fanout_policy_change_audit",
+        "source_id": "feed",
+        "evidence_version": "database-evidence/v1",
+        "table_evidence_sha256": "f80df3bcc2306bd67abf46286d5479d60f08f6f42bc3549396cec9d5a717da3e",
+        "entry_sha256": "c0a7225805810dd86b2dd0641a678a4eb6e374341c798aca72c2dad86f28b2aa"
+      },
+      {
+        "object_ref": "database://feed/feed/feed_author_policy",
+        "source_id": "feed",
+        "evidence_version": "database-evidence/v1",
+        "table_evidence_sha256": "6eec1314851916783726981c3d32050e3da87152be3ef309a3b1573213c3a4e3",
+        "entry_sha256": "faf926f9180b7b32d5abb919898d7d3b8537a987ec4dcb1807aacaf060f55b6b"
+      },
+      {
+        "object_ref": "database://feed/feed/feed_inbox",
+        "source_id": "feed",
+        "evidence_version": "database-evidence/v1",
+        "table_evidence_sha256": "5e716c1196295aeded5e07bfe80f02d7d5bd0648fa2f08f4c43364bcf84ac213",
+        "entry_sha256": "977a1e4c2d2576c1ab4f111a112f0771b9c9be1810e2a59076b54138b0a0bbbe"
+      },
+      {
+        "object_ref": "database://feed/feed/friend_requests",
+        "source_id": "feed",
+        "evidence_version": "database-evidence/v1",
+        "table_evidence_sha256": "882ed69123b8d04bc19a766e0c42f811b231638000c1257734a0b19bfee469f6",
+        "entry_sha256": "555f13ff8d4b3fab78bc5cf050e4e4a20b3d6ef304d915b765d7372d83441b45"
+      },
+      {
+        "object_ref": "database://feed/feed/friendships",
+        "source_id": "feed",
+        "evidence_version": "database-evidence/v1",
+        "table_evidence_sha256": "ee21b601f8d00b986994afb6b0b2652698fd65ce41d9d93072a9df0281feabd7",
+        "entry_sha256": "d5c22e9240e1e87ff45fb7da496c1096c98627303e9b76fb698289b13695ff96"
+      },
+      {
+        "object_ref": "database://feed/feed/kafka_dead_letters",
+        "source_id": "feed",
+        "evidence_version": "database-evidence/v1",
+        "table_evidence_sha256": "a7f68239dd19958830dcc1ec29458b19ba0ba5ccd0fab48f5690176d3e924db8",
+        "entry_sha256": "dc5d64e47a46ab4981f53a14d50de94b9b027a24c1774a3a06079c458c11d4f2"
+      },
+      {
+        "object_ref": "database://feed/feed/media_attachments",
+        "source_id": "feed",
+        "evidence_version": "database-evidence/v1",
+        "table_evidence_sha256": "c73ab851075ae78d00840955b69a60e655f2e2f2257dddeef9e779fb59fef235",
+        "entry_sha256": "8b01bc6fc0c845c9adad5c6838fdb573e5d6c3023dec497ad02ecbf9ad10e7e8"
+      },
+      {
+        "object_ref": "database://feed/feed/notifications",
+        "source_id": "feed",
+        "evidence_version": "database-evidence/v1",
+        "table_evidence_sha256": "45540e18c826bde606494a6320c94bc6db2128d5bf5c0f52be2e1fcd8d198f8b",
+        "entry_sha256": "81db227fa6d97efe57ae33f1bf134a9c80a4209962586532b12ac03dfa18e34d"
+      },
+      {
+        "object_ref": "database://feed/feed/outbox_events",
+        "source_id": "feed",
+        "evidence_version": "database-evidence/v1",
+        "table_evidence_sha256": "ee05f3392c949760a797d1d13df423643863206163a08c45d903c02cd4f9e752",
+        "entry_sha256": "5fcafb6fd500b22dd3c3a413139f6d1cf1df46f74786333dddf18375bc98778e"
+      },
+      {
+        "object_ref": "database://feed/feed/post_acl",
+        "source_id": "feed",
+        "evidence_version": "database-evidence/v1",
+        "table_evidence_sha256": "89c1af868af0c2331c7886bd506dfaa555d7d550d56e8b5ee96c0436603beb77",
+        "entry_sha256": "3ffdfff0c739e36cc14a625af7f107912f70bb131192ef5cb4fc9fbbd263bc58"
+      },
+      {
+        "object_ref": "database://feed/feed/post_comments",
+        "source_id": "feed",
+        "evidence_version": "database-evidence/v1",
+        "table_evidence_sha256": "ba6c2a5279557b90aa40e760721f04c1e3ef327557df5777c4619c0cbf76d65a",
+        "entry_sha256": "ada362b4e5353c0ef8dbda583fa75376db5d4826d09eb469f8c5453defea6689"
+      },
+      {
+        "object_ref": "database://feed/feed/post_likes",
+        "source_id": "feed",
+        "evidence_version": "database-evidence/v1",
+        "table_evidence_sha256": "6df2ea02e1c43166be11fcff92782d32a494ee4e7b3934ed4ea598c2dcb57d7d",
+        "entry_sha256": "4dbe84499498b330896afa3b7b246a728206770923920f54701cf6d2f249db4f"
+      },
+      {
+        "object_ref": "database://feed/feed/posts",
+        "source_id": "feed",
+        "evidence_version": "database-evidence/v1",
+        "table_evidence_sha256": "bdaeac8d28ee4d2c6bbf82ce487f36b90ccdf63af63c16b8a29664babd8765d8",
+        "entry_sha256": "aa1df37240009d86118529845cc052f7060bc9c4a24f1622e3784f7939bb1bf7"
+      },
+      {
+        "object_ref": "database://feed/feed/users",
+        "source_id": "feed",
+        "evidence_version": "database-evidence/v1",
+        "table_evidence_sha256": "f750245e5d1e33e1471a5bc1f6190977e0dba35efdeff8196036664b19ead3b7",
+        "entry_sha256": "28d57e27ab92e503d4bf492f6457c38d1fdb770ea6d0116615f23ad2cb3bb56b"
+      }
+    ]
   }
 }

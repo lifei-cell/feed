@@ -356,6 +356,23 @@
   "automation": {
     "mode": "auto"
   },
+  "database_sources": [
+    {
+      "source_id": "feed",
+      "engine": "mysql",
+      "database": "feed",
+      "namespaces": [
+        "feed"
+      ],
+      "exclude_tables": [
+        "flyway_schema_history"
+      ],
+      "credential_env": "AOCI_DB_FEED_DSN",
+      "connect_timeout_seconds": 10,
+      "query_timeout_seconds": 30,
+      "enabled": true
+    }
+  ],
   "ai": {
     "enabled": false,
     "provider": "openai-compatible",

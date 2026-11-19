@@ -1,0 +1,22 @@
+#AOCI-DATABASE-VOLUME: 1
+
+===feed/feed/database://feed/feed/===
+auth_refresh_tokens[SI8T]: F:保存会话刷新令牌的摘要和轮换链 | R:database://feed/feed/auth_sessions,code:src/main/java/com/example/feed/service/AuthService.java | A:按 token_hash 锁定当前令牌；按 session_id 撤销 | S:刷新以旧令牌未使用为条件写入替代令牌；旧令牌重用时撤销整条会话，拒绝响应不能回滚撤销。
+auth_sessions[SI8T]: F:维护本地登录会话的有效期和撤销状态 | R:database://feed/feed/auth_refresh_tokens,code:src/main/java/com/example/feed/security/SecurityConfig.java | A:UUID 会话对应本地访问令牌的 sid | S:本地 JWT 请求检查会话未撤销且未过期；清理超过保留期的会话会级联删除令牌记录。
+auth_verification_challenges[SI7T]: F:保存注册与密码找回的一次性验证码挑战 | R:code:src/main/java/com/example/feed/service/AccountVerificationService.java | A:挑战 UUID；用途与目标用于重发冷却 | S:找回挑战在未定位到用户时也可建立；验证锁行并条件消费，错误次数要在拒绝响应后保留。
+blocks[RI7T]: F:保存有方向的用户拉黑关系 | R:database://feed/feed/friendships,code:src/main/java/com/example/feed/service/RelationshipService.java | A:拉黑者与被拉黑者组成永久识别这条边的有序键 | S:权限按任一方向的拉黑拒绝；应用拉黑事务同时解除好友关系并拒绝双方待处理申请。
+fanout_backfill_jobs[QW8T]: F:保存历史扩散回填任务的队列状态和处理检查点 | R:database://feed/feed/feed_author_policy,code:src/main/java/com/example/feed/service/FanoutBackfillBatchService.java | A:任务 ID；以发布时间和帖子 ID 记录进度 | S:生成列保证同作者最多一个等待、执行或暂停任务。领取及过期恢复跳过锁定行，推进或失败必须匹配当前租约；批次进度与动态重标及 Inbox 变更同事务。
+fanout_policy_change_audit[LO6T]: F:记录作者扩散策略变更及其触发依据 | R:database://feed/feed/feed_author_policy,database://feed/feed/fanout_backfill_jobs | A:按作者或触发类型过滤，以审计 ID 向前分页 | S:策略服务在变更事务内追加审计；可关联同事务创建的回填任务，审计写失败会使策略变更回滚。
+feed_author_policy[KP8T]: F:记录每位作者用于新帖发布的扩散策略及来源 | R:database://feed/feed/fanout_backfill_jobs,code:src/main/java/com/example/feed/service/FanoutPolicyService.java | A:按 author_id 解析 PUSH 或 PULL | S:无记录时默认为 PUSH。自动策略受手工策略优先级和活动回填约束，历史帖子交付模式由回填另行推进。
+feed_inbox[AB9T]: F:保存按用户物化的 Feed 候选投递 | R:database://feed/feed/posts,code:src/main/java/com/example/feed/repository/FanoutRepository.java | A:owner_id 与 post_id 去重；按发布时间和帖子 ID 逆序分页 | S:发布事务先写作者自己的候选，好友投递可重复执行。好友关系、屏蔽、ACL 或软删变化后旧候选仍可能保留，读取须复核当前可见性。
+friend_requests[TB6T]: F:跟踪每对用户之间的好友申请和处理结果 | R:database://feed/feed/friendships,code:src/main/java/com/example/feed/service/RelationshipService.java | A:申请 ID；按申请方或接收方过滤并以 ID 分页 | S:归一化用户对只保留一行，重开可复用该行。接受或拒绝由接收方处理，撤回由申请方处理，状态迁移须仍为 PENDING。
+friendships[RB8T]: F:保存由好友确认形成的无向关系 | R:database://feed/feed/blocks,code:src/main/java/com/example/feed/repository/RelationshipRepository.java | A:按升序用户 ID 对定位好友边 | S:删除好友通过 DELETED 状态保留边，恢复关系重用原键。可访问好友必须为 ACTIVE，且两个方向均无拉黑。
+kafka_dead_letters[QR7T]: F:记录 Kafka 扩散消费失败及人工处置状态 | R:code:src/main/java/com/example/feed/service/KafkaDeadLetterAdminService.java | A:原主题、分区与偏移标识同一失败源，管理接口使用记录 ID | S:重复捕获更新次数和错误信息，保留负载与处置状态。重放等 Broker 确认后才条件更新 PENDING，收到确认和标记完成之间允许重试产生重复发送。
+media_attachments[MB7T]: F:记录帖子附件对象从上传到绑定和预览的生命周期 | R:database://feed/feed/posts,code:src/main/java/com/example/feed/service/MediaService.java | A:媒体 ID；对象由持久化存储提供方定位 | S:绑定校验附件属于发帖者、处于 READY 且未被使用。绑定后的访问继承帖子权限，DELETING 支持清理进程对存储与数据库分步恢复。
+notifications[TU5T]: F:保存收件人的交互通知和阅读状态 | R:code:src/main/java/com/example/feed/repository/NotificationRepository.java | A:按收件人和降序 ID 分页；read_at 为空表示未读 | S:用户自产生的事件不插入自己的通知，标记已读的更新必须匹配收件人。
+outbox_events[QM9T]: F:持久化动态发布事件的异步投递和消费状态 | R:database://feed/feed/posts,code:src/main/java/com/example/feed/service/FanoutConsumer.java | A:按事件 ID 认领，聚合 ID 和事件类型唯一 | S:与发布同事务写入。投递确认和消费完成都受当前处理者的条件更新保护，重试或超时可能重投 Kafka；Inbox 变更与消费完成同事务。
+post_acl[RI7T]: F:保存动态针对指定用户的允许或排除例外 | R:database://feed/feed/posts,code:src/main/java/com/example/feed/service/PermissionService.java | A:以帖子和目标用户定位 ALLOW 或 DENY | S:ALLOW 仅在 INCLUDE_LIST 下生效，DENY 仅在 EXCLUDE_LIST 下生效。名单命中仍须满足实时好友和无拉黑约束。
+post_comments[MB6T]: F:持久化动态下的用户评论 | R:database://feed/feed/posts,code:src/main/java/com/example/feed/repository/EngagementRepository.java | A:评论 ID；在活跃评论中按 ID 升序分页 | S:评论作者或帖子作者可软删除；列表和互动计数均只读取 ACTIVE。
+post_likes[RB6T]: F:记录某用户当前是否点赞某条动态 | R:database://feed/feed/posts,code:src/main/java/com/example/feed/repository/EngagementRepository.java | A:帖子与用户组成的唯一关系 | S:点赞用 INSERT IGNORE 处理重复提交，只在实际插入新行时产生通知；取消点赞删除关系行。
+posts[EB9T]: F:保存好友动态的内容、可见范围与交付状态 | R:database://feed/feed/post_acl,database://feed/feed/outbox_events,code:src/main/java/com/example/feed/service/PostService.java | A:动态 UUID；按作者与幂等键定位发布；按发布时间和 ID 排序 | S:发布重试须匹配请求指纹，空附件兼容旧指纹。发布事务同时写附件绑定、ACL、作者 Inbox 和 Outbox；软删保留动态行，历史回填按帖推进交付模式。
+users[EI9T]: F:保存用户身份、认证凭据和公开资料 | R:database://feed/feed/auth_sessions,code:src/main/java/com/example/feed/repository/UserRepository.java | A:稳定用户 ID；用户名登录，已验证联系渠道用于找回 | S:迁移生成的 ACCOUNT_DISABLED 凭据保持历史身份但不能登录；重置密码同步撤销会话和令牌。扩散策略写入用同一作者的用户行锁串行决策。
