@@ -7,7 +7,7 @@
 AGENTS.md[SG6S]: F:约束 Codex 使用 AOCI 的认知读取、创作、维护及恢复工作流 | R:code:aoci.txt | A:aoci_rules、aoci_overview、aoci_maintain、aoci_update_entry | S:Guide 和机器验证结论优先；禁止用源码补答 Overview Challenge
 Dockerfile[OV6T]: F:把预打包的 Spring Boot 服务和 FFmpeg 封入非 root Java 21 镜像 | R:code:pom.xml,code:docker-compose.yml | A:/app/app.jar；8080/8081 | S:构建前必须已有匹配 target/friend-feed-*.jar 的产物
 README.md[SG7L]: F:说明好友 Feed 的运行方式、API、正确性约束、混合扩散和质量门禁 | R:code:docker-compose.yml,code:docs/runbooks/production-operations.md | A:启动、接口示例、测试与运维入口 | S:MySQL 决定权限和事实；Redis 可降级；种子账号和 HMAC 开发配置仅供联调
-docker-compose.yml[OG7M]: F:编排应用、MySQL、Redis、Kafka、MinIO 及可选可观测性服务 | R:code:Dockerfile,code:src/main/resources/application.yml | A:Docker Compose；observability profile | S:容器内使用 Kafka 内部监听端口；应用依赖基础设施健康检查，链路采集有独立开关
+docker-compose.yml[OG7M]: F:编排应用、MySQL、Redis、Kafka、源码构建的 MinIO 及可选观测服务 | R:code:Dockerfile,code:docker/minio/Dockerfile,code:src/main/resources/application.yml | A:Docker Compose；observability profile | S:容器内使用 Kafka 内部监听端口；应用依赖基础设施健康检查，链路采集有独立开关
 pom.xml[FV7M]: F:声明 Java 21 Spring Boot 服务、基础设施依赖和 Maven 验证门禁 | R:code:.github/workflows/ci.yml | A:package、verify、skipITs | S:Surefire 排除 IntegrationTest；Failsafe 单独运行；JaCoCo verify 校验最低行覆盖率
 
 ===/<repository>/.github/===
@@ -290,3 +290,6 @@ UserServiceTest.java[TB4T]: F:验证资料部分更新字段保留及用户搜�
 
 ===/<repository>/src/test/java/com/example/feed/support/===
 IntegrationContainers.java[TQ5T]: F:为集成测试提供复用的 MySQL、Kafka 和 Redis 容器及动态属性 | R:code:pom.xml | A:registerMySql、registerKafka、registerRedis | S:按需启动容器并使用动态端点
+
+===/<repository>/docker/minio/===
+Dockerfile[OV5T]: F:从固定上游 MinIO 版本编译静态二进制并封装轻量运行镜像 | R:code:docker-compose.yml | A:minio 为镜像入口；Compose 传入 server 参数 | S:运行层保留 curl 供 Compose 健康检查使用

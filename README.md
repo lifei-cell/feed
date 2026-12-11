@@ -19,7 +19,7 @@
 
 ## 启动
 
-Compose 会启动应用、MySQL、Redis、单节点 Kafka 与 MinIO 对象存储。首次启动先构建 Vue 3 静态资源和 Spring Boot JAR，再构建包含 FFmpeg 的 Java 运行镜像：
+Compose 会启动应用、MySQL、Redis、单节点 Kafka 与 MinIO 对象存储。首次启动先构建 Vue 3 静态资源和 Spring Boot JAR，再由 Compose 构建包含 FFmpeg 的 Java 镜像和基于固定上游源码版本的 MinIO 镜像：
 
 ```bash
 cd frontend

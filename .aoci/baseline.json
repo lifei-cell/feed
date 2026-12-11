@@ -1,7 +1,7 @@
 {
   "version": 1,
   "created_at": "2026-11-19T01:25:50Z",
-  "updated_at": "2026-11-19T11:30:25Z",
+  "updated_at": "2026-12-11T07:50:08Z",
   "files": {
     ".dockerignore": {
       "role": "index",
@@ -47,15 +47,15 @@
     },
     "README.md": {
       "role": "index",
-      "sha256": "a78485747b2c27f00436293dac036112f2a48be0300bde484ffacbf73b4549f7",
-      "size": 26298,
-      "normalized_sha256": "6aa836614421e2612a60f2848db3f5a2483af7116ab5d9766c59e089b346a02d"
+      "sha256": "e0d82f6941e9a53ba011aa5b3cfa402048bdadb85302ac76b5159249f25e6ea0",
+      "size": 26352,
+      "normalized_sha256": "e0d82f6941e9a53ba011aa5b3cfa402048bdadb85302ac76b5159249f25e6ea0"
     },
     "aoci.code.txt": {
       "role": "index",
-      "sha256": "972e1bd15094269659a58497f2f2b989f8c4d994cfe97bd6c0e0422e59532aeb",
-      "size": 55299,
-      "normalized_sha256": "972e1bd15094269659a58497f2f2b989f8c4d994cfe97bd6c0e0422e59532aeb"
+      "sha256": "52250965cd2aaa3a616f99ec44a839bf4df1c14195b4b387519222c1f406a0c7",
+      "size": 55611,
+      "normalized_sha256": "52250965cd2aaa3a616f99ec44a839bf4df1c14195b4b387519222c1f406a0c7"
     },
     "aoci.database.txt": {
       "role": "index",
@@ -77,9 +77,15 @@
     },
     "docker-compose.yml": {
       "role": "index",
-      "sha256": "2f0e647ab9a0e1a9e4482ea079153dddd7a590f803da3f0636046e26c2f8a736",
-      "size": 9534,
-      "normalized_sha256": "2f0e647ab9a0e1a9e4482ea079153dddd7a590f803da3f0636046e26c2f8a736"
+      "sha256": "9edd491faee77876586b61d02da98c1808ca4391e229f37b6a665ea7e88929c1",
+      "size": 9508,
+      "normalized_sha256": "9edd491faee77876586b61d02da98c1808ca4391e229f37b6a665ea7e88929c1"
+    },
+    "docker/minio/Dockerfile": {
+      "role": "index",
+      "sha256": "b88328638cad0a0c730b74ff11400993b8f9ba0c1d07244c573dae55a6d3e3c9",
+      "size": 267,
+      "normalized_sha256": "b88328638cad0a0c730b74ff11400993b8f9ba0c1d07244c573dae55a6d3e3c9"
     },
     "docs/runbooks/production-operations.md": {
       "role": "index",
